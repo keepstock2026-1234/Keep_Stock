@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='sensores.css') }}">
+
+<header class="barra_pesquisa mb-4">
+    <nav class="navbar navbar-light bg-light p-3">
+        <div class="container-fluid">
+            <form class="d-flex mx-auto w-100" role="search" method="GET" action="{{ url_for('sensores') }}" style="max-width: 600px;">
+                <div class="input-group">
+                    <input class="form-control" type="search" name="q" value="{{ termo or '' }}" placeholder="Pesquisar Sensores..."
+                        aria-label="Pesquisar">
+                    <button id="pesquisar_sensor" type="submit">
+                        <img src="../static/Icons/Brancos/pesquisar.svg" alt="Buscar" width="20">
+                    </button>
+                    <button id="filtro_sensores" type="button" aria-expanded="{{ 'true' if tipo_filtro or localizacao_filtro else 'false' }}" aria-controls="painel_filtros_sensores">
+                        <img src="../static/Icons/Brancos/filtro.svg" alt="Buscar" width="20">
+                    </button>
+                    <button id="adicionar_sensor" type="button" data-bs-toggle="offcanvas"
+                        data-bs-target="#offcanvasAdicionar">
+                        <img src="../static/Icons/Brancos/adicionar.svg" alt="Buscar" width="20">
+                        <p>Adicionar Sensor</p>
+                    </button>
+                </div>
+            </form>
+            <div style="width: 100px;" class="d-none d-lg-block"></div>
+        </div>
+    </nav>
+</header>
+
+<div class="painel-filtros" id="painel_filtros_sensores" style="display: {{ 'block' if tipo_filtro or localizacao_filtro else 'none' }};">
+    <h3>Filtros de sensores</h3>
+    <form method="GET" action="{{ url_for('sensores') }}" class="row g-3 align-items-end">
+        <input type="hidden" name="q" value="{{ termo or '' }}">
+        <div class="col-md-4">
+            <label class="form-label" for="filtro_tipo_sensor">Tipo</label>
+            <input class="form-control" id="filtro_tipo_sensor" type="text" name="tipo" value="{{ tipo_filtro or '' }}">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="filtro_localizacao_sensor">Localização</label>
+            <input class="form-control" id="filtro_localizacao_sensor" type="text" name="localizacao" value="{{ localizacao_filtro or '' }}">
+        </div>
+        <div class="col-md-4 acoes-filtros">
+            <button type="submit" class="btn btn-success flex-fill">Aplicar</button>
+            <a href="{{ url_for('sensores') }}" class="btn btn-outline-secondary flex-fill">Limpar</a>
+        </div>
+    </form>
+</div>
+
+<div id="hero_produtos">
+    <div id="titulo_produtos" style="margin-left: 0px;">
+        <h5> Gestão </h5> <img src="../static/Icons/Verdes/seta_direita.svg" alt="Seta para direita" id="seta_direita">
+        <h2> Sensores </h2>
+    </div>
+
+    <div class="opcoes" style="margin-top: 35px;">
+        <input type="radio" id="opcao1" name="escolha" value="A">
+        <label for="opcao1"><i class="fas fa-sun">
+            <img src="../static/Icons/Verdes/cards_verde.svg" alt="Cards inativa" class="inativo" style="margin-bottom: 7px; margin-left: 2px;">
+            <img src="../static/Icons/Brancos/cards_branco (2).svg" alt="Cards ativa" class="ativo">
+        </label>
+
+        <input type="radio" id="opcao2" name="escolha" value="B">
+        <label for="opcao2"><i class="fas fa-moon">
+            <img src="../static/Icons/Verdes/lista_verde.svg" alt="Lista inativa" class="inativo" style="margin-bottom: 7px; margin-left: 2px;">
+            <img src="../static/Icons/Brancos/lista_branca.svg" alt="Lista ativa" class="ativo">
+        </label>
+    </div>
+</div>
+
+<main class="container-fluid px-4">
+    <section class="cards_produtos" id="view_cards">
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3">
+            {% if sensores %}
+            {% for sensor in sensores %}
+            <div class="col">
+                <div class="card h-100 shadow-sm">
+                    <div class="topo-cartao-sensor {% if sensor.situacao.status == 'Fora da faixa' %}fora-da-faixa{% endif %}">
+                        <h5>{{ sensor.nome or 'Sensor #' ~ sensor.id_sensor }}</h5>
+                        {% if sensor.ultima_leitura %}
+                        <div class="leitura-cartao-sensor">
+                            <span>{{ '%.1f'|format(sensor.ultima_leitura.temperatura) if sensor.ultima_leitura.temperatura is not none else '--' }} °C</span>
+                            <span>{{ '%.0f'|format(sensor.ultima_leitura.umidade) if sensor.ultima_leitura.umidade is not none else '--' }} %</span>
+                        </div>
+                        {% else %}
+                        <div class="leitura-cartao-sensor"><span>Sem leitura</span></div>
+                        {% endif %}
+                    </div>
+                    <div class="card-body p-2">
+                        <p class="card-text mb-2"><span class="selo {{ sensor.situacao.status|classe_selo }}">{{ sensor.situacao.status }}</span>
+                            {% if sensor.problemas_abertos %}<span class="selo selo-problema">{{ sensor.problemas_abertos }} problema(s)</span>{% endif %}
+                        </p>
+                        <p class="card-text mb-2"><strong>Área:</strong> {{ sensor.area }}</p>
+                        <p class="card-text mb-2"><strong>Tipo:</strong> {{ sensor.tipo or 'N/A' }}</p>
+                        <p class="card-text mb-2"><strong>Localização:</strong> {{ sensor.localizacao or 'N/A' }}</p>
+                        <p class="card-text mb-2"><strong>Código IoT:</strong> {{ sensor.device_id or 'Não definido' }}</p>
+                    </div>
+                    <div class="card-body d-grid gap-2 p-2 pt-0">
+                        <a href="{{ url_for('sensor_detalhe', id=sensor.id_sensor) }}" class="btn btn-success btn-sm">Ver leituras</a>
+                        <button
+                            onclick='abrirModalEditarSensor("{{ sensor.id_sensor }}", "{{ sensor.nome }}", "{{ sensor.modelo }}", "{{ sensor.tipo }}", "{{ sensor.localizacao }}", "{{ sensor.id_area }}", "{{ sensor.descricao }}", "{{ sensor.device_id or '' }}", "{{ sensor.prateleira or '' }}")'
+                            class="btn btn-primary btn-sm" type="button" style="background-color: #148577; border: none;">
+                            Editar
+                        </button>
+                    </div>
+                    <div class="card-footer bg-transparent p-2">
+                        <small class="text-muted" style="font-size: 0.7rem;">{{ sensor.tempo_atualizacao }}</small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="col-12">
+                <div class="alert alert-info">{% if termo %}Nenhum sensor encontrado para "{{ termo }}".{% else %}Nenhum sensor cadastrado.{% endif %}</div>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="lista_pedidos" id="view_lista" style="display: none;">
+        <div class="lista-container">
+            {% if sensores %}
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Sensor</th>
+                        <th>Nome</th>
+                        <th>Área</th>
+                        <th>Tipo</th>
+                        <th>Código IoT</th>
+                        <th>Última leitura</th>
+                        <th>Situação</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sensor in sensores %}
+                    <tr class="linha-pedido">
+                        <td><strong>#{{ sensor.id_sensor }}</strong></td>
+                        <td>{{ sensor.nome or 'N/A' }}</td>
+                        <td>{{ sensor.area }}</td>
+                        <td>{{ sensor.tipo or 'N/A' }}</td>
+                        <td>{{ sensor.device_id or '-' }}</td>
+                        <td>
+                            {% if sensor.ultima_leitura %}
+                            {{ sensor.ultima_leitura.temperatura if sensor.ultima_leitura.temperatura is not none else '--' }} °C /
+                            {{ sensor.ultima_leitura.umidade if sensor.ultima_leitura.umidade is not none else '--' }} %<br>
+                            <small class="text-muted">{{ sensor.ultima_leitura.timestamp|data_br }}</small>
+                            {% else %}
+                            Sem leitura
+                            {% endif %}
+                        </td>
+                        <td><span class="selo {{ sensor.situacao.status|classe_selo }}">{{ sensor.situacao.status }}</span></td>
+                        <td class="text-nowrap">
+                            <a href="{{ url_for('sensor_detalhe', id=sensor.id_sensor) }}" class="btn btn-success btn-sm">Leituras</a>
+                            <button
+                                onclick='abrirModalEditarSensor("{{ sensor.id_sensor }}", "{{ sensor.nome }}", "{{ sensor.modelo }}", "{{ sensor.tipo }}", "{{ sensor.localizacao }}", "{{ sensor.id_area }}", "{{ sensor.descricao }}", "{{ sensor.device_id or '' }}", "{{ sensor.prateleira or '' }}")'
+                                class="btn btn-primary btn-sm" type="button"
+                                style="background-color: #148577; border: none;">
+                                Editar
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="alert alert-info">{% if termo %}Nenhum sensor encontrado para "{{ termo }}".{% else %}Nenhum sensor cadastrado.{% endif %}</div>
+            {% endif %}
+        </div>
+    </section>
+</main>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasEditar">
+    <div class="offcanvas-header bg-light text-dark" id="titulo_canvas_editar">
+        <h5 id="offcanvasEditarLabel">Editar Sensor</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form class="row g-3" id="formEditar" method="POST" action="">
+            <div class="col-md-12">
+                <label class="form-label">Nome</label>
+                <input type="text" class="form-control" id="edit_nome" name="nome" required>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Modelo</label>
+                <input type="text" class="form-control" id="edit_modelo" name="modelo" required>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Tipo</label>
+                <input type="text" class="form-control" id="edit_tipo" name="tipo" required>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Localização</label>
+                <input type="text" class="form-control" id="edit_localizacao" name="localizacao" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Área</label>
+                <select class="form-select" name="id_area" id="edit_id_area" required onchange="preencherPrateleiras('edit_id_area', 'edit_prateleira')">
+                    <option value="">Selecione</option>
+                    {% for area in areas %}
+                    <option value="{{ area.id_area }}" data-prateleiras="{{ area.quantidade_prateleiras or 4 }}" data-andares="{{ area.andares_prateleira or 4 }}">{{ area.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="edit_prateleira">Prateleira onde está instalado</label>
+                <select class="form-select" id="edit_prateleira" name="prateleira" disabled><option value="">Escolha a área primeiro</option></select>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label" for="edit_device_id">Código do dispositivo (IoT)</label>
+                <input type="text" class="form-control" id="edit_device_id" name="device_id" placeholder="Ex: ESP32-01">
+                <small class="text-muted">Mesmo código enviado pelo dispositivo no campo device_id.</small>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Descrição</label>
+                <textarea class="form-control" id="edit_descricao" name="descricao" rows="3" required></textarea>
+            </div>
+            <div class="col-12 d-grid gap-2 mt-4">
+                <button type="submit" class="btn btn-success">Salvar</button>
+            </div>
+            <div class="col-12 d-grid gap-2 mt-4">
+                <button type="button" class="btn btn-danger" id="btnExcluirSensor">Excluir Sensor</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAdicionar">
+    <div class="offcanvas-header bg-light text-dark" id="titulo_canvas_adicionar">
+        <h5 id="offcanvasAdicionarLabel">Adicionar Sensor</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form class="row g-3" id="formAdicionar" method="POST" action="{{ url_for('salvar_sensor') }}">
+            <div class="col-md-12">
+                <label class="form-label">Nome</label>
+                <input type="text" class="form-control" id="add_nome" name="nome" required>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Modelo</label>
+                <input type="text" class="form-control" id="add_modelo" name="modelo" required>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Tipo</label>
+                <input type="text" class="form-control" id="add_tipo" name="tipo" required>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Localização</label>
+                <input type="text" class="form-control" id="add_localizacao" name="localizacao" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Área</label>
+                <select class="form-select" name="id_area" id="add_id_area" required onchange="preencherPrateleiras('add_id_area', 'add_prateleira')">
+                    <option value="">Selecione</option>
+                    {% for area in areas %}
+                    <option value="{{ area.id_area }}" data-prateleiras="{{ area.quantidade_prateleiras or 4 }}" data-andares="{{ area.andares_prateleira or 4 }}">{{ area.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="add_prateleira">Prateleira onde está instalado</label>
+                <select class="form-select" id="add_prateleira" name="prateleira" disabled><option value="">Escolha a área primeiro</option></select>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label" for="add_device_id">Código do dispositivo (IoT)</label>
+                <input type="text" class="form-control" id="add_device_id" name="device_id" placeholder="Ex: ESP32-01">
+                <small class="text-muted">Mesmo código enviado pelo dispositivo no campo device_id.</small>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Descrição</label>
+                <textarea class="form-control" id="add_descricao" name="descricao" rows="3" required></textarea>
+            </div>
+            <div class="col-12 d-grid gap-2 mt-4">
+                <button type="submit" class="btn btn-success">Salvar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    let sensorIdEmEdicao = null;
+
+    const botaoFiltrosSensores = document.getElementById('filtro_sensores');
+    const painelFiltrosSensores = document.getElementById('painel_filtros_sensores');
+    if (botaoFiltrosSensores && painelFiltrosSensores) {
+        botaoFiltrosSensores.addEventListener('click', function () {
+            const estaFechado = painelFiltrosSensores.style.display === 'none';
+            painelFiltrosSensores.style.display = estaFechado ? 'block' : 'none';
+            this.setAttribute('aria-expanded', String(estaFechado));
+        });
+    }
+
+    document.getElementById('opcao1').addEventListener('change', function() {
+        if (this.checked) {
+            document.getElementById('view_cards').style.display = 'block';
+            document.getElementById('view_lista').style.display = 'none';
+            localStorage.setItem('viewModoSensores', 'cards');
+        }
+    });
+
+    document.getElementById('opcao2').addEventListener('change', function() {
+        if (this.checked) {
+            document.getElementById('view_cards').style.display = 'none';
+            document.getElementById('view_lista').style.display = 'block';
+            localStorage.setItem('viewModoSensores', 'lista');
+        }
+    });
+
+    window.addEventListener('load', function() {
+        const modo = localStorage.getItem('viewModoSensores') || 'cards';
+        if (modo === 'lista') {
+            document.getElementById('opcao2').checked = true;
+            document.getElementById('view_cards').style.display = 'none';
+            document.getElementById('view_lista').style.display = 'block';
+        } else {
+            document.getElementById('opcao1').checked = true;
+            document.getElementById('view_cards').style.display = 'block';
+            document.getElementById('view_lista').style.display = 'none';
+        }
+    });
+
+    function abrirModalEditarSensor(sensor_id, nome, modelo, tipo, localizacao, id_area, descricao, device_id, prateleira) {
+        sensorIdEmEdicao = sensor_id;
+        const form = document.getElementById('formEditar');
+        form.action = "/sensor/atualizar/" + sensor_id;
+        document.getElementById('edit_device_id').value = device_id || '';
+
+        document.getElementById('edit_id_area').value = id_area || '';
+        preencherPrateleiras('edit_id_area', 'edit_prateleira', null, prateleira);
+        document.getElementById('edit_nome').value = nome || '';
+        document.getElementById('edit_modelo').value = modelo || '';
+        document.getElementById('edit_tipo').value = tipo || '';
+        document.getElementById('edit_localizacao').value = localizacao || '';
+        document.getElementById('edit_descricao').value = descricao || '';
+
+        var myOffcanvas = new bootstrap.Offcanvas(document.getElementById('offcanvasEditar'));
+        myOffcanvas.show();
+    }
+
+    const botaoExcluirSensor = document.getElementById('btnExcluirSensor');
+    if (botaoExcluirSensor) {
+        botaoExcluirSensor.addEventListener('click', function () {
+            if (!sensorIdEmEdicao) {
+                alert('Erro: Sensor não identificado');
+                return;
+            }
+
+            if (confirm('Deseja realmente excluir este sensor?')) {
+                window.location.href = '/sensor/excluir/' + sensorIdEmEdicao;
+            }
+        });
+    }
+</script>
+{% endblock %}

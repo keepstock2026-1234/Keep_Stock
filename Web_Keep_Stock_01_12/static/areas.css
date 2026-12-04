@@ -1,0 +1,532 @@
+.card-title {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.card-text {
+    font-size: 0.85rem;
+}
+
+.btn-editar {
+    font-size: 0.8rem;
+    background-color: #148577;
+    border: none;
+}
+
+.btn-editar:hover {
+    background-color: #18c7b3;
+}
+
+#titulo_produtos {
+    color: #148577;
+    font-weight: bold;
+    display: flex;
+    margin-right: 1000px;
+}
+
+#titulo_produtos h2 {
+    color: #148577;
+    font-weight: bold;
+    display: flex;
+    font-size: bold;
+}
+
+#titulo_produtos {
+    margin-left: -150px;
+    display: flex;
+    justify-content: center;
+    margin-bottom: 60px;
+    margin-top: 40px;
+}
+
+#titulo_produtos h5 {
+    display: flex;
+    justify-content: center;
+    margin-top: 5px;
+    margin-right: 10px;
+}
+
+#titulo_produtos img { 
+    width: 30px;
+    margin-top: -5px;
+    margin-right: 20px;
+}
+
+#alternar_grade_lista img{
+    border: none;
+    background-color: #ffffff;
+    display: flex;
+    width: 20px;
+    justify-content: right;
+    margin-right: 30px;
+}
+
+#alternar_grade_lista {
+    display: flex;
+}
+
+#alternar_grade_lista img:hover {
+    background-color: #18c7b3;
+}
+
+
+#hero_produtos {
+    display: flex;
+    justify-content: center;
+}
+
+#pesquisar_produto {
+    background-color: #148577;
+    margin-right: 20px;
+    border: none;
+    padding-left: 10px;
+}
+
+#pesquisar_produto:hover {
+    background-color: #18c7b3
+}
+
+#adicionar_produto {
+    display: flex;
+    justify-content: center;
+    background-color: #148577;
+    margin-left: 20px;
+    border-radius: 5px;
+    border: none;
+    padding-left: 10px;
+}
+
+#adicionar_produto p{
+    margin-top: 5px;
+    margin-bottom: -5px;
+    color: white;
+    margin-left: 10px;
+    margin-right: 10px;
+}
+
+#adicionar_produto:hover {
+    background-color: #18c7b3
+}
+
+#titulo_canvas_adicionar img {
+    width: 20px;
+    margin-bottom: 10px;
+    margin-left: 150px;
+}
+
+#titulo_canvas_editar img {
+    width: 20px;
+    margin-bottom: 10px;
+    margin-left: 150px;
+}
+
+.opcoes {
+        display: flex;
+        gap: 15px;
+    }
+
+    /* Esconde o radio padrão */
+    .opcoes input[type="radio"] {
+        display: none;
+    }
+
+    /* Estilo do quadrado */
+    .opcoes label {
+        width: 32px;
+        height: 32px;
+        border: 2px solid #d8e0df;
+        border-radius: 5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 40px;
+        color: #148577;
+        background-color: white;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    /* Efeito ao passar o mouse */
+    .opcoes label:hover {
+        background-color: #e6f0ff;
+    }
+
+     /* Imagem padrão (inativa) */
+    .opcoes label img {
+        width: 22px;
+        height: 22px;
+        transition: opacity 0.3s ease;
+    }
+
+    /* Quando selecionado */
+    .opcoes input[type="radio"]:checked + label {
+        background-color: #148577;
+        border-color: #148577;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        transform: scale(1.05);
+    }
+
+    /* Troca a imagem quando ativo */
+    .opcoes input[type="radio"]:checked + label img.inativo {
+        display: none;
+    }
+    .opcoes input[type="radio"]:checked + label img.ativo {
+        display: block;
+    }
+
+    /* Por padrão, a imagem ativa fica oculta */
+    .opcoes label img.ativo {
+        display: none;
+    }
+
+/* Estilo para visualização em Lista */
+
+.lista_areas {
+    width: 100%;
+}
+
+.lista-container {
+    overflow-x: auto;
+}
+
+.lista_areas table {
+    background-color: white;
+    border-collapse: collapse;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.lista_areas table thead {
+    background-color: #148577;
+    color: white;
+}
+
+.lista_areas table thead th {
+    padding: 15px;
+    font-weight: 600;
+    text-align: left;
+    border-bottom: 2px solid #148577;
+}
+
+.lista_areas table tbody tr {
+    border-bottom: 1px solid #e0e0e0;
+    transition: background-color 0.2s ease;
+}
+
+.lista_areas table tbody tr:hover {
+    background-color: #f5f5f5;
+}
+
+.lista_areas table tbody td {
+    padding: 15px;
+    vertical-align: middle;
+}
+
+.lista_areas table tbody td:first-child {
+    font-weight: 600;
+    color: #148577;
+}
+
+.lista_areas .btn-sm {
+    padding: 6px 12px;
+    font-size: 0.85rem;
+}
+
+/* RESPONSIVO */
+
+@media (max-width: 1400px) {
+    #titulo_produtos {
+        margin-left: 0;
+        margin-right: 0;
+    }
+}
+
+@media (max-width: 992px) {
+    #hero_produtos {
+        flex-wrap: wrap;
+        gap: 15px;
+        padding: 0 15px;
+    }
+
+    #titulo_produtos {
+        margin-top: 25px;
+        margin-bottom: 25px;
+    }
+
+    .opcoes {
+        margin-top: 0 !important;
+    }
+
+    #pesquisar_produto,
+    #filtro_produto,
+    #adicionar_produto {
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    #titulo_canvas_adicionar img,
+    #titulo_canvas_editar img {
+        margin-left: 0;
+    }
+
+    #botoes_card {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    #botoes_card button {
+        width: 100% !important;
+    }
+}
+
+@media (max-width: 576px) {
+    #titulo_produtos h2 {
+        font-size: 1.4rem;
+    }
+
+    #titulo_produtos h5 {
+        font-size: 0.9rem;
+    }
+
+    #titulo_produtos img {
+        margin-right: 10px;
+    }
+
+    #adicionar_produto {
+        width: 100%;
+    }
+}
+
+/* BOTÃO 3D */
+
+.botao-3d {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 35px;
+    padding: 6px 14px;
+    background-color: #148577;
+    color: #ffffff;
+    border-radius: 5px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.botao-3d:hover {
+    background-color: #18c7b3;
+    color: #ffffff;
+}
+
+.main-content #hero_produtos .botao-3d {
+    height: 32px;
+    margin: 0 0 0 auto;
+    padding: 0 12px;
+    font-size: 0.9rem;
+}
+
+.main-content #hero_produtos .botao-3d + .opcoes {
+    margin-left: 0 !important;
+}
+
+/* CARD DA ÁREA */
+
+.numeros-area {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.numeros-area span {
+    padding: 4px 10px;
+    border-radius: 12px;
+    background-color: #f2f8f6;
+    color: #344b47;
+    font-size: 0.8rem;
+}
+
+.numeros-area strong {
+    color: #148577;
+}
+
+#botoes_card a.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* OCORRÊNCIAS */
+
+.offcanvas-ocorrencias.offcanvas-end {
+    width: 480px;
+}
+
+.titulo-historico-ocorrencias {
+    margin: 28px 0 12px;
+    padding-bottom: 8px;
+    color: #148577;
+    font-weight: bold;
+    border-bottom: 2px solid #148577;
+}
+
+.item-ocorrencia {
+    padding: 12px;
+    margin-bottom: 10px;
+    border: 1px solid #e0e0e0;
+    border-left: 4px solid #148577;
+    border-radius: 6px;
+    background-color: #ffffff;
+}
+
+.item-ocorrencia.problema {
+    border-left-color: #dc3545;
+}
+
+.item-ocorrencia p {
+    margin: 6px 0;
+    font-size: 0.88rem;
+    color: #444444;
+}
+
+.item-ocorrencia small {
+    display: block;
+    color: #777777;
+    font-size: 0.75rem;
+}
+
+.acoes-ocorrencia {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+@media (max-width: 992px) {
+    .offcanvas-ocorrencias.offcanvas-end {
+        width: 100%;
+    }
+
+    .botao-3d {
+        margin-top: 0;
+    }
+}
+
+/* VISUALIZAÇÃO 3D */
+
+#titulo_produtos .link-titulo-3d {
+    color: #148577;
+    text-decoration: none;
+}
+
+.cena-3d {
+    position: relative;
+    width: 100%;
+    height: 72vh;
+    min-height: 420px;
+    border: 1px solid #d5e6e1;
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: grab;
+}
+
+.rotulos-3d {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.rotulo-area {
+    padding: 4px 10px;
+    border-radius: 5px;
+    background-color: #148577;
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.rotulo-prateleira {
+    color: #344b47;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.rotulo-sensor {
+    padding: 2px 8px;
+    border: 2px solid #18c7b3;
+    border-radius: 4px;
+    background-color: #ffffff;
+    color: #1f2d2b;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.rotulo-sensor.fora-da-faixa {
+    border-color: #dc3545;
+    color: #b02a37;
+}
+
+.tooltip-3d {
+    position: absolute;
+    display: none;
+    z-index: 5;
+    padding: 6px 10px;
+    border-radius: 5px;
+    background-color: rgba(20, 40, 38, 0.9);
+    color: #ffffff;
+    font-size: 0.8rem;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.painel-3d h4 {
+    color: #148577;
+    font-weight: bold;
+    font-size: 1.1rem;
+    border-bottom: 3px solid #148577;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+}
+
+.titulo-legenda {
+    color: #148577;
+    font-weight: bold;
+}
+
+.legenda-3d {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 12px;
+    font-size: 0.85rem;
+}
+
+.legenda-3d li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+}
+
+.legenda-3d i {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+}
+
+.legenda-3d i.sensor {
+    width: 14px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+.ajuda-3d {
+    color: #666666;
+    font-size: 0.8rem;
+}
+
+@media (max-width: 576px) {
+    .cena-3d {
+        height: 60vh;
+        min-height: 320px;
+    }
+}

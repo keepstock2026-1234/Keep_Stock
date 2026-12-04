@@ -1,0 +1,533 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='areas.css') }}">
+
+<header class="barra_pesquisa mb-4">
+    <nav class="navbar navbar-light bg-light p-3">
+        <div class="container-fluid">
+            <form class="d-flex mx-auto w-100" role="search" method="GET" action="{{ url_for('areas') }}" style="max-width: 600px;">
+                <div class="input-group">
+                    <input class="form-control" type="search" name="q" value="{{ termo or '' }}" placeholder="Pesquisar Áreas..."
+                        aria-label="Pesquisar">
+                    <button id="pesquisar_produto" type="submit">
+                        <img src="../static/Icons/Brancos/pesquisar.svg" alt="Buscar" width="20">
+                    </button>
+                    <button id="filtro_areas" type="button" aria-expanded="{{ 'true' if area_rua_filtro or area_codigo_filtro else 'false' }}" aria-controls="painel_filtros_areas">
+                        <img src="../static/Icons/Brancos/filtro.svg" alt="Buscar" width="20">
+                    </button>
+                    <button id="adicionar_produto" type="button" data-bs-toggle="offcanvas"
+                        data-bs-target="#offcanvasAdicionar">
+                        <img src="../static/Icons/Brancos/adicionar.svg" alt="Buscar" width="20">
+                        <p>Adicionar Área</p>
+                    </button>
+                </div>
+            </form>
+            <div style="width: 100px;" class="d-none d-lg-block"></div>
+        </div>
+    </nav>
+</header>
+
+<div class="painel-filtros" id="painel_filtros_areas" style="display: {% if area_rua_filtro or area_codigo_filtro %}block{% else %}none{% endif %};">
+    <h3>Filtros de áreas</h3>
+    <form method="GET" action="{{ url_for('areas') }}" class="row g-3 align-items-end">
+        <input type="hidden" name="q" value="{{ termo or '' }}">
+        <div class="col-md-4">
+            <label class="form-label" for="filtro_rua_area">Rua ou localização</label>
+            <input class="form-control" id="filtro_rua_area" type="text" name="area_rua" value="{{ area_rua_filtro or '' }}">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="filtro_codigo_area">Código da área</label>
+            <input class="form-control" id="filtro_codigo_area" type="text" name="area_codigo" value="{{ area_codigo_filtro or '' }}">
+        </div>
+        <div class="col-md-4 acoes-filtros">
+            <button type="submit" class="btn btn-success flex-fill">Aplicar</button>
+            <a href="{{ url_for('areas') }}" class="btn btn-outline-secondary flex-fill">Limpar</a>
+        </div>
+    </form>
+</div>
+
+<div id="hero_produtos">
+
+    <div id="titulo_produtos" style="margin-left: 0px;">
+        <h5> Estoque </h5> <img src="../static/Icons/Verdes/seta_direita.svg" alt="Seta para direita" id="seta_direita">
+        <h2> Áreas </h2>
+    </div>
+
+    <a href="{{ url_for('areas_3d') }}" class="botao-3d">
+        <img src="../static/Icons/Brancos/estoque_3d_branco.svg" alt="" width="20">
+        Ver estoque em 3D
+    </a>
+
+    <div class="opcoes" style="margin-top: 35px;">
+    <input type="radio" id="opcao1" name="escolha" value="A">
+    <label for="opcao1"><i class="fas fa-sun">
+
+        <img src="../static/Icons/Verdes/cards_verde.svg" alt="Cards inativa" class="inativo" style="margin-bottom: 7px; margin-left: 2px;">
+        <img src="../static/Icons/Brancos/cards_branco (2).svg" alt="Lua ativa" class="ativo">
+
+    </label>
+
+    <input type="radio" id="opcao2" name="escolha" value="B">
+    <label for="opcao2"><i class="fas fa-moon">
+
+        <img src="../static/Icons/Verdes/lista_verde.svg" alt="Lista inativa" class="inativo" style="margin-bottom: 7px; margin-left: 2px;">
+        <img src="../static/Icons/Brancos/lista_branca.svg" alt="Lista ativa" class="ativo">
+
+    </label>
+</div>
+</div>
+
+<main class="container-fluid px-4">
+    <!--Visualização em Cards -->
+    <section class="cards-areas" id="view_cards">
+        <div class="row g-3">
+            {% if areas %}
+                {% for area in areas %}
+                <div class="col-12 col-md-6 col-lg-4 col-xl-3">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <h3 class="card-title">{{ area.nome or 'Área sem nome' }}</h3>
+                                {% if area.problemas_abertos %}
+                                <span class="selo selo-problema">{{ area.problemas_abertos }} problema(s)</span>
+                                {% endif %}
+                            </div>
+                            <h6 class="card-text mb-3">Localização: {{ area.area_rua or 'N/A' }}</h6>
+                            <h6 class="card-text mb-3">Temperatura: {{ area.temperatura_min if area.temperatura_min is not none else 'N/A' }} a {{ area.temperatura_max if area.temperatura_max is not none else 'N/A' }} °C</h6>
+                            <h6 class="card-text mb-3">Umidade: {{ area.umidade_min if area.umidade_min is not none else 'N/A' }} a {{ area.umidade_max if area.umidade_max is not none else 'N/A' }} %</h6>
+                            <div class="numeros-area">
+                                <span><strong>{{ area.quantidade_prateleiras or 4 }}</strong> prateleiras x <strong>{{ area.andares_prateleira or 4 }}</strong> andares</span>
+                                <span><strong>{{ area.total_produtos }}</strong> produtos</span>
+                                <span><strong>{{ area.total_sensores }}</strong> sensores</span>
+                            </div>
+                        </div>
+                        <div class="card-body p-2 pt-0" id="botoes_card">
+                        <a href="{{ url_for('areas_3d', area=area.id_area) }}" class="btn btn-primary btn-sm" style="width: 120px; height: 30px; background-color: #148577; border: none;">
+                            Visualizar
+                        </a>
+                        <button
+                            onclick='abrirModalEditarArea("{{ area.id_area }}", "{{ area.nome }}", "{{ area.descricao }}", "{{ area.area_rua }}", "{{ area.area_codigo }}", "{{ area.distancia_entre_prat }}", "{{ area.temperatura_max }}", "{{ area.temperatura_min }}", "{{ area.umidade_max if area.umidade_max is not none else '' }}", "{{ area.umidade_min if area.umidade_min is not none else '' }}", "{{ area.quantidade_prateleiras or 4 }}", "{{ area.andares_prateleira or 4 }}")'
+                            class="btn btn-primary btn-sm" type="button" style="width: 120px; height: 30px; background-color: #148577; border: none;">
+                            Editar
+                        </button>
+                        <button onclick='abrirOcorrenciasArea("{{ area.id_area }}", "{{ area.nome }}")'
+                            class="btn btn-outline-success btn-sm w-100 mt-2" type="button">
+                            Adequações e problemas
+                        </button>
+                    </div>
+                        <div class="card-footer bg-transparent p-2 text-center">
+                            <small class="text-muted">{{ area.tempo_atualizacao }}</small>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="col-12">
+                <div class="alert alert-info">{% if termo %}Nenhuma área encontrada para "{{ termo }}".{% else %}Nenhuma área controlada cadastrada.{% endif %}</div>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Visualização em lista -->
+    <section class="lista_areas" id="view_lista" style="display: none;">
+        <div class="lista-container">
+            {% if areas %}
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Nome</th>
+                        <th>Localização</th>
+                        <th>Código</th>
+                        <th>Temperatura</th>
+                        <th>Umidade</th>
+                        <th>Estrutura</th>
+                        <th>Produtos</th>
+                        <th>Problemas</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for area in areas %}
+                    <tr class="linha-area">
+                        <td><strong>{{ area.nome or 'Área sem nome' }}</strong></td>
+                        <td>{{ area.area_rua or 'N/A' }}</td>
+                        <td>{{ area.area_codigo or 'N/A' }}</td>
+                        <td>{{ area.temperatura_min if area.temperatura_min is not none else 'N/A' }} a {{ area.temperatura_max if area.temperatura_max is not none else 'N/A' }} °C</td>
+                        <td>{{ area.umidade_min if area.umidade_min is not none else 'N/A' }} a {{ area.umidade_max if area.umidade_max is not none else 'N/A' }} %</td>
+                        <td>{{ area.quantidade_prateleiras or 4 }} prat. x {{ area.andares_prateleira or 4 }} andares</td>
+                        <td>{{ area.total_produtos }}</td>
+                        <td>{% if area.problemas_abertos %}<span class="selo selo-problema">{{ area.problemas_abertos }} aberto(s)</span>{% else %}-{% endif %}</td>
+                        <td class="text-nowrap">
+                            <a href="{{ url_for('areas_3d', area=area.id_area) }}" class="btn btn-success btn-sm">3D</a>
+                            <button onclick='abrirOcorrenciasArea("{{ area.id_area }}", "{{ area.nome }}")' class="btn btn-outline-success btn-sm" type="button">Ocorrências</button>
+                            <button
+                                onclick='abrirModalEditarArea("{{ area.id_area }}", "{{ area.nome }}", "{{ area.descricao }}", "{{ area.area_rua }}", "{{ area.area_codigo }}", "{{ area.distancia_entre_prat }}", "{{ area.temperatura_max }}", "{{ area.temperatura_min }}", "{{ area.umidade_max if area.umidade_max is not none else '' }}", "{{ area.umidade_min if area.umidade_min is not none else '' }}", "{{ area.quantidade_prateleiras or 4 }}", "{{ area.andares_prateleira or 4 }}")'
+                                class="btn btn-primary btn-sm" type="button"
+                                style="background-color: #148577; border: none;">
+                                Editar
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="alert alert-info">{% if termo %}Nenhuma área encontrada para "{{ termo }}".{% else %}Nenhuma área controlada cadastrada.{% endif %}</div>
+            {% endif %}
+        </div>
+    </section>
+</main>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasEditar">
+    <div class="offcanvas-header bg-light text-dark">
+        <h5 id="offcanvasEditarLabel">Editar Área Controlada</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form class="row g-3" method="POST" id="formEditar" action="">
+            <div class="col-12">
+                <label class="form-label">Nome da Área</label>
+                <input type="text" class="form-control" id="edit_nome" name="nome">
+            </div>
+            <div class="col-12">
+                <label class="form-label">Rua da Área</label>
+                <input type="text" class="form-control" id="edit_area_rua" name="area_rua">
+            </div>
+            <div class="col-12">
+                <label class="form-label">Código da Área</label>
+                <input type="text" class="form-control" id="edit_area_codigo" name="area_codigo">
+            </div>
+            <div class="col-12">
+                <label class="form-label">Distancia entre prateleiras</label>
+                <input type="number" step="0.1" class="form-control" id="edit_distancia_entre_prat" name="distancia_entre_prat">
+            </div>
+            <div class="col-12">
+                <label class="form-label">Descrição</label>
+                <textarea class="form-control" id="edit_descricao" name="descricao" rows="3"></textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Temperatura Mínima</label>
+                <input type="number" step="0.1" class="form-control" id="edit_temperatura_min" name="temperatura_min">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Temperatura Máxima</label>
+                <input type="number" step="0.1" class="form-control" id="edit_temperatura_max" name="temperatura_max">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Umidade Mínima (%)</label>
+                <input type="number" min="0" max="100" class="form-control" id="edit_umidade_min" name="umidade_min">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Umidade Máxima (%)</label>
+                <input type="number" min="0" max="100" class="form-control" id="edit_umidade_max" name="umidade_max">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="edit_quantidade_prateleiras">Prateleiras</label>
+                <input type="number" min="1" max="20" class="form-control" id="edit_quantidade_prateleiras" name="quantidade_prateleiras" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="edit_andares_prateleira">Andares por prateleira</label>
+                <input type="number" min="1" max="10" class="form-control" id="edit_andares_prateleira" name="andares_prateleira" required>
+            </div>
+            <div class="col-12 d-grid gap-2 mt-4">
+                <button type="submit" class="btn btn-success">Salvar Alterações</button>
+                <button type="button" class="btn btn-danger" id="btnExcluirArea">Excluir Área</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasAdicionar">
+    <div class="offcanvas-header bg-light text-dark">
+        <h5 id="offcanvasAdicionarLabel">Adicionar Área Controlada</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form class="row g-3" method="POST" action="{{ url_for('salvar_area') }}">
+            <div class="col-12">
+                <label class="form-label">Nome da Área</label>
+                <input type="text" class="form-control" id="nome" name="nome" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Rua da Área</label>
+                <input type="text" class="form-control" id="area_rua" name="area_rua" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Código da Área</label>
+                <input type="text" class="form-control" id="area_codigo" name="area_codigo" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Distancia entre prateleiras</label>
+                <input type="number" step="0.1" class="form-control" id="distancia_entre_prat" name="distancia_entre_prat" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Descrição</label>
+                <textarea class="form-control" id="descricao" name="descricao" rows="3"></textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Temperatura Mínima</label>
+                <input type="number" step="0.1" class="form-control" id="temperatura_min" name="temperatura_min" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Temperatura Máxima</label>
+                <input type="number" step="0.1" class="form-control" id="temperatura_max" name="temperatura_max" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Umidade Mínima (%)</label>
+                <input type="number" min="0" max="100" class="form-control" id="umidade_min" name="umidade_min">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Umidade Máxima (%)</label>
+                <input type="number" min="0" max="100" class="form-control" id="umidade_max" name="umidade_max">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="quantidade_prateleiras">Prateleiras</label>
+                <input type="number" min="1" max="20" class="form-control" id="quantidade_prateleiras" name="quantidade_prateleiras" placeholder="Ex: 2" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="andares_prateleira">Andares por prateleira</label>
+                <input type="number" min="1" max="10" class="form-control" id="andares_prateleira" name="andares_prateleira" placeholder="Ex: 3" required>
+            </div>
+            <div class="col-12 d-grid gap-2 mt-4">
+                <button type="submit" class="btn btn-success">Cadastrar Área</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    let areaIdEmEdicao = null;
+
+    const botaoFiltrosAreas = document.getElementById('filtro_areas');
+    const painelFiltrosAreas = document.getElementById('painel_filtros_areas');
+    botaoFiltrosAreas.addEventListener('click', function () {
+        const estaFechado = painelFiltrosAreas.style.display === 'none';
+        painelFiltrosAreas.style.display = estaFechado ? 'block' : 'none';
+        this.setAttribute('aria-expanded', String(estaFechado));
+    });
+
+    // Funcionalidade de alternância entre visualizações
+    document.getElementById('opcao1').addEventListener('change', function() {
+        if (this.checked) {
+            document.getElementById('view_cards').style.display = 'block';
+            document.getElementById('view_lista').style.display = 'none';
+            localStorage.setItem('viewModoAreas', 'cards');
+        }
+    });
+
+    document.getElementById('opcao2').addEventListener('change', function() {
+        if (this.checked) {
+            document.getElementById('view_cards').style.display = 'none';
+            document.getElementById('view_lista').style.display = 'block';
+            localStorage.setItem('viewModoAreas', 'lista');
+        }
+    });
+
+    // Restaura a visualização salva
+    window.addEventListener('load', function() {
+        const modo = localStorage.getItem('viewModoAreas') || 'cards';
+        if (modo === 'lista') {
+            document.getElementById('opcao2').checked = true;
+            document.getElementById('view_cards').style.display = 'none';
+            document.getElementById('view_lista').style.display = 'block';
+        } else {
+            document.getElementById('opcao1').checked = true;
+            document.getElementById('view_cards').style.display = 'block';
+            document.getElementById('view_lista').style.display = 'none';
+        }
+    });
+
+    function abrirModalEditarArea(id_area, nome, descricao, area_rua, area_codigo, distancia_entre_prat, temperatura_max, temperatura_min, umidade_max, umidade_min, quantidade_prateleiras, andares_prateleira) {
+        // Armazena o ID da área sendo editada
+        areaIdEmEdicao = id_area;
+
+        // Define o ID no campo oculto e na URL do formulário
+        const form = document.getElementById('formEditar');
+        form.action = "/area/atualizar/" + areaIdEmEdicao;
+
+        document.getElementById('edit_umidade_max').value = umidade_max || '';
+        document.getElementById('edit_umidade_min').value = umidade_min || '';
+        document.getElementById('edit_quantidade_prateleiras').value = quantidade_prateleiras || 4;
+        document.getElementById('edit_andares_prateleira').value = andares_prateleira || 4;
+
+        document.getElementById('edit_nome').value = nome;
+        document.getElementById('edit_descricao').value = descricao;
+        document.getElementById('edit_area_rua').value = area_rua;
+        document.getElementById('edit_area_codigo').value = area_codigo;
+        document.getElementById('edit_distancia_entre_prat').value = distancia_entre_prateleiras;
+        document.getElementById('edit_temperatura_max').value = temperatura_max;
+        document.getElementById('edit_temperatura_min').value = temperatura_min;
+
+        // Abre o offcanvas 
+        var myOffcanvas = new bootstrap.Offcanvas(document.getElementById('offcanvasEditar'));
+        myOffcanvas.show();
+    }
+
+    // Lidar com o clique no botão de excluir
+    document.getElementById('btnExcluirArea').addEventListener('click', function () {
+        if (!areaIdEmEdicao) {
+            alert('Erro: Área não identificada');
+            return;
+        }
+
+        if (confirm('Deseja realmente excluir esta área?')) {
+            window.location.href = '/area/excluir/' + areaIdEmEdicao;
+        }
+    });
+</script>
+
+<!-- Adequações e problemas da área -->
+<div class="offcanvas offcanvas-end offcanvas-ocorrencias" tabindex="-1" id="offcanvasOcorrencias">
+    <div class="offcanvas-header bg-light text-dark">
+        <h5 id="titulo_ocorrencias_area">Adequações e problemas</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form class="row g-3 form-ocorrencia" method="POST" action="{{ url_for('salvar_ocorrencia') }}">
+            <input type="hidden" name="id_area" id="ocorrencia_id_area">
+            <input type="hidden" name="voltar_para" value="{{ url_for('areas') }}">
+            <div class="col-md-6">
+                <label class="form-label" for="ocorrencia_tipo">Tipo</label>
+                <select class="form-select" id="ocorrencia_tipo" name="tipo" required>
+                    <option value="Problema">Problema</option>
+                    <option value="Adequação">Adequação</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="ocorrencia_status">Status</label>
+                <select class="form-select" id="ocorrencia_status" name="status">
+                    <option value="Aberta">Aberta</option>
+                    <option value="Resolvida">Resolvida</option>
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="ocorrencia_sensor">Sensor (opcional)</label>
+                <select class="form-select" id="ocorrencia_sensor" name="id_sensor">
+                    <option value="">Nenhum</option>
+                    {% for sensor in sensores %}
+                    <option value="{{ sensor.id_sensor }}" data-area="{{ sensor.id_area or '' }}">{{ sensor.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="ocorrencia_titulo">Título</label>
+                <input type="text" class="form-control" id="ocorrencia_titulo" name="titulo" maxlength="255" placeholder="Ex: Porta da área aberta" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="ocorrencia_descricao">Descrição</label>
+                <textarea class="form-control" id="ocorrencia_descricao" name="descricao" rows="3"></textarea>
+            </div>
+            <div class="col-12 d-grid">
+                <button type="submit" class="btn btn-success">Registrar</button>
+            </div>
+        </form>
+
+        <h6 class="titulo-historico-ocorrencias">Histórico da área</h6>
+        <div id="lista_ocorrencias_area"></div>
+    </div>
+</div>
+
+<script>
+    const ocorrenciasPorArea = {{ ocorrencias_por_area | default({}) | tojson }};
+    const urlVoltarAreas = "{{ url_for('areas') }}";
+
+    function criarFormularioOcorrencia(acao, campos, textoBotao, classeBotao, confirmacao) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = acao;
+        form.className = 'd-inline';
+
+        campos.voltar_para = urlVoltarAreas;
+        Object.keys(campos).forEach(function (nome) {
+            const campo = document.createElement('input');
+            campo.type = 'hidden';
+            campo.name = nome;
+            campo.value = campos[nome];
+            form.appendChild(campo);
+        });
+
+        const botao = document.createElement('button');
+        botao.type = 'submit';
+        botao.className = 'btn btn-sm ' + classeBotao;
+        botao.textContent = textoBotao;
+        form.appendChild(botao);
+
+        if (confirmacao) {
+            form.addEventListener('submit', function (evento) {
+                if (!confirm(confirmacao)) evento.preventDefault();
+            });
+        }
+        return form;
+    }
+
+    function abrirOcorrenciasArea(id_area, nome) {
+        document.getElementById('titulo_ocorrencias_area').textContent = 'Adequações e problemas - ' + nome;
+        document.getElementById('ocorrencia_id_area').value = id_area;
+
+        // Mostra apenas os sensores da área escolhida
+        const seletorSensor = document.getElementById('ocorrencia_sensor');
+        seletorSensor.value = '';
+        Array.from(seletorSensor.options).forEach(function (opcao) {
+            if (opcao.value) opcao.hidden = opcao.dataset.area !== String(id_area);
+        });
+
+        const lista = document.getElementById('lista_ocorrencias_area');
+        lista.innerHTML = '';
+        const ocorrencias = ocorrenciasPorArea[String(id_area)] || [];
+
+        if (!ocorrencias.length) {
+            const aviso = document.createElement('div');
+            aviso.className = 'alert alert-info';
+            aviso.textContent = 'Nenhuma ocorrência registrada para esta área.';
+            lista.appendChild(aviso);
+        }
+
+        ocorrencias.forEach(function (ocorrencia) {
+            const item = document.createElement('div');
+            item.className = 'item-ocorrencia ' + (ocorrencia.tipo === 'Problema' ? 'problema' : 'adequacao');
+
+            const topo = document.createElement('div');
+            topo.className = 'd-flex justify-content-between gap-2';
+            const titulo = document.createElement('strong');
+            titulo.textContent = ocorrencia.titulo;
+            const status = document.createElement('span');
+            status.className = 'selo ' + (ocorrencia.status === 'Aberta' ? 'selo-aberta' : 'selo-resolvida');
+            status.textContent = ocorrencia.tipo + ' - ' + ocorrencia.status;
+            topo.appendChild(titulo);
+            topo.appendChild(status);
+            item.appendChild(topo);
+
+            if (ocorrencia.descricao) {
+                const descricao = document.createElement('p');
+                descricao.textContent = ocorrencia.descricao;
+                item.appendChild(descricao);
+            }
+
+            const detalhes = document.createElement('small');
+            detalhes.textContent = ocorrencia.data + ' | ' + ocorrencia.usuario +
+                (ocorrencia.sensor ? ' | Sensor: ' + ocorrencia.sensor : '') + ' | ' + ocorrencia.origem;
+            item.appendChild(detalhes);
+
+            const acoes = document.createElement('div');
+            acoes.className = 'acoes-ocorrencia';
+            const novoStatus = ocorrencia.status === 'Aberta' ? 'Resolvida' : 'Aberta';
+            acoes.appendChild(criarFormularioOcorrencia(
+                '/ocorrencia/status/' + ocorrencia.id_ocorrencia, { status: novoStatus },
+                ocorrencia.status === 'Aberta' ? 'Resolver' : 'Reabrir',
+                ocorrencia.status === 'Aberta' ? 'btn-success' : 'btn-outline-secondary'
+            ));
+            acoes.appendChild(criarFormularioOcorrencia(
+                '/ocorrencia/excluir/' + ocorrencia.id_ocorrencia, {}, 'Excluir', 'btn-danger',
+                'Deseja realmente excluir esta ocorrência?'
+            ));
+            item.appendChild(acoes);
+
+            lista.appendChild(item);
+        });
+
+        new bootstrap.Offcanvas(document.getElementById('offcanvasOcorrencias')).show();
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='configuracoes.css') }}">
+
+<div id="hero_produtos">
+    <div id="titulo_produtos">
+        <h5> Gestão </h5> <img src="../static/Icons/Verdes/seta_direita.svg" alt="Seta para direita" id="seta_direita">
+        <h2> Configurações </h2>
+    </div>
+</div>
+
+<main class="container-fluid px-4 pb-5">
+    <div class="row g-4">
+        <div class="col-12 col-lg-3">
+            <div class="card shadow-sm cartao-perfil">
+                <div class="card-body p-4 text-center">
+                    {% if usuario.imagem_url %}
+                    <img src="{{ url_for('imagem_registro', tipo='usuario', id=usuario.id_usuario) }}" alt="Foto de perfil" class="avatar-usuario">
+                    {% else %}
+                    <div class="avatar-usuario">{{ (usuario.nome or 'U')[:1]|upper }}</div>
+                    {% endif %}
+                    <h5 class="card-title mt-3 mb-1">{{ usuario.nome }}</h5>
+                    <p class="card-text mb-1">{{ usuario.email }}</p>
+                    <p class="card-text text-muted">Cadastrado em {{ usuario.criado_em|data_br(false) }}</p>
+                </div>
+            </div>
+
+            <div class="nav flex-column nav-pills menu-configuracoes mt-3" role="tablist" aria-orientation="vertical">
+                <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#aba_perfil" type="button" role="tab" data-aba="perfil">Perfil</button>
+                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#aba_seguranca" type="button" role="tab" data-aba="seguranca">Segurança</button>
+                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#aba_notificacoes" type="button" role="tab" data-aba="notificacoes">Notificações</button>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-9">
+            <div class="tab-content">
+                <!-- Perfil -->
+                <section class="tab-pane fade show active" id="aba_perfil" role="tabpanel">
+                    <div class="card shadow-sm">
+                        <div class="card-body p-4">
+                            <h5 class="card-title mb-3">Foto de Perfil</h5>
+                            <div class="foto-perfil">
+                                {% if usuario.imagem_url %}
+                                <img src="{{ url_for('imagem_registro', tipo='usuario', id=usuario.id_usuario) }}" alt="Foto de perfil" class="foto-perfil-atual" id="preview_foto">
+                                {% else %}
+                                <img src="" alt="Pré-visualização da foto" class="foto-perfil-atual" id="preview_foto" style="display: none;">
+                                <div class="foto-perfil-atual sem-foto" id="sem_foto">{{ (usuario.nome or 'U')[:1]|upper }}</div>
+                                {% endif %}
+
+                                <div class="flex-fill">
+                                    <form method="POST" action="{{ url_for('alterar_foto_perfil') }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2">
+                                        <input type="file" class="form-control" id="foto" name="foto" accept="image/png, image/jpeg, image/webp" required>
+                                        <button type="submit" class="btn btn-success" style="background-color: #148577;">Salvar Foto</button>
+                                    </form>
+                                    <small class="text-muted d-block mt-2">JPEG, PNG ou WEBP com até 5 MB.</small>
+                                    {% if usuario.imagem_url %}
+                                    <form method="POST" action="{{ url_for('remover_foto_perfil') }}" class="mt-2" onsubmit="return confirm('Deseja remover a foto de perfil?');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Remover foto</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card shadow-sm mt-4">
+                        <div class="card-body p-4">
+                            <h5 class="card-title mb-3">Dados do Usuário</h5>
+                            <form class="row g-3" method="POST" action="{{ url_for('atualizar_perfil') }}">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="perfil_nome">Nome</label>
+                                    <input type="text" class="form-control" id="perfil_nome" name="nome" value="{{ usuario.nome or '' }}" maxlength="119" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="perfil_email">E-mail</label>
+                                    <input type="email" class="form-control" id="perfil_email" name="email" value="{{ usuario.email or '' }}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="perfil_cpf">CPF</label>
+                                    <input type="text" class="form-control" id="perfil_cpf" value="{{ usuario.cpf or '' }}" disabled>
+                                    <small class="text-muted">O CPF não pode ser alterado.</small>
+                                </div>
+                                <div class="col-12 d-grid gap-2 mt-4">
+                                    <button type="submit" class="btn btn-success" style="background-color: #148577;">Salvar Dados</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Segurança -->
+                <section class="tab-pane fade" id="aba_seguranca" role="tabpanel">
+                    <div class="card shadow-sm">
+                        <div class="card-body p-4">
+                            <h5 class="card-title mb-3">Alterar Senha</h5>
+                            <form class="row g-3" method="POST" action="{{ url_for('alterar_senha') }}" autocomplete="off">
+                                <div class="col-12">
+                                    <label class="form-label" for="senha_atual">Senha Atual</label>
+                                    <input type="password" class="form-control" id="senha_atual" name="senha_atual"
+                                        placeholder="Digite sua senha atual" required autocomplete="current-password">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="nova_senha">Nova Senha</label>
+                                    <input type="password" class="form-control" id="nova_senha" name="nova_senha"
+                                        placeholder="Mínimo de 6 caracteres" minlength="6" required autocomplete="new-password">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="confirmar_senha">Confirmar Nova Senha</label>
+                                    <input type="password" class="form-control" id="confirmar_senha" name="confirmar_senha"
+                                        placeholder="Digite novamente a nova senha" minlength="6" required
+                                        autocomplete="new-password">
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="mostrar_senhas">
+                                        <label class="form-check-label" for="mostrar_senhas">Mostrar senhas</label>
+                                    </div>
+                                </div>
+                                <div class="col-12 d-grid gap-2 mt-3">
+                                    <button type="submit" class="btn btn-success" style="background-color: #148577;">Salvar Nova Senha</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card shadow-sm mt-4">
+                        <div class="card-body p-4">
+                            <h5 class="card-title mb-3">Sessão</h5>
+                            <p class="card-text">Ao sair, será necessário informar o e-mail e a senha novamente para acessar o sistema.</p>
+                            <a href="{{ url_for('logout') }}" class="btn btn-outline-danger">Sair do sistema</a>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Notificações -->
+                <section class="tab-pane fade" id="aba_notificacoes" role="tabpanel">
+                    <div class="card shadow-sm">
+                        <div class="card-body p-4">
+                            <h5 class="card-title mb-3">Notificações que deseja receber</h5>
+                            <form method="POST" action="{{ url_for('salvar_preferencias') }}">
+                                <div class="opcao-configuracao">
+                                    <div>
+                                        <strong>Estoque baixo</strong>
+                                        <p>Quando um produto atingir a quantidade mínima.</p>
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" name="notificar_estoque_baixo" value="1" {% if preferencias.notificar_estoque_baixo %}checked{% endif %} aria-label="Notificar estoque baixo">
+                                    </div>
+                                </div>
+                                <div class="opcao-configuracao">
+                                    <div>
+                                        <strong>Pedidos</strong>
+                                        <p>Novos pedidos, mudanças de status e saídas geradas por pedidos concluídos.</p>
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" name="notificar_pedidos" value="1" {% if preferencias.notificar_pedidos %}checked{% endif %} aria-label="Notificar pedidos">
+                                    </div>
+                                </div>
+                                <div class="opcao-configuracao">
+                                    <div>
+                                        <strong>Sensores e ocorrências</strong>
+                                        <p>Leituras fora da faixa da área, normalizações e problemas registrados.</p>
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" name="notificar_sensores" value="1" {% if preferencias.notificar_sensores %}checked{% endif %} aria-label="Notificar sensores">
+                                    </div>
+                                </div>
+                                <div class="d-grid gap-2 mt-4">
+                                    <button type="submit" class="btn btn-success" style="background-color: #148577;">Salvar Preferências</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card shadow-sm mt-4">
+                        <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <div>
+                                <h5 class="card-title mb-1">Caixa de notificações</h5>
+                                <p class="card-text mb-0">{{ total_notificacoes }} notificação(ões), {{ total_notificacoes_nao_lidas }} não lida(s).</p>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <form method="POST" action="{{ url_for('ler_todas_notificacoes') }}">
+                                    <button type="submit" class="btn btn-outline-success" {% if not total_notificacoes_nao_lidas %}disabled{% endif %}>Marcar todas como lidas</button>
+                                </form>
+                                <form method="POST" action="{{ url_for('limpar_notificacoes_lidas') }}" onsubmit="return confirm('Remover todas as notificações já lidas?');">
+                                    <button type="submit" class="btn btn-outline-secondary">Limpar lidas</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    // Abre a aba indicada no endereço
+    document.addEventListener('DOMContentLoaded', function () {
+        const abaDoEndereco = window.location.hash.replace('#', '');
+        if (abaDoEndereco) {
+            const botaoAba = document.querySelector('.menu-configuracoes [data-aba="' + abaDoEndereco + '"]');
+            if (botaoAba) bootstrap.Tab.getOrCreateInstance(botaoAba).show();
+        }
+    });
+
+    document.getElementById('mostrar_senhas').addEventListener('change', function () {
+        const tipo = this.checked ? 'text' : 'password';
+        ['senha_atual', 'nova_senha', 'confirmar_senha'].forEach(function (id) {
+            document.getElementById(id).type = tipo;
+        });
+    });
+
+    // Mostra a foto escolhida antes de salvar
+    document.getElementById('foto').addEventListener('change', function () {
+        const arquivo = this.files[0];
+        if (!arquivo) return;
+
+        const preview = document.getElementById('preview_foto');
+        const semFoto = document.getElementById('sem_foto');
+        preview.src = URL.createObjectURL(arquivo);
+        preview.style.display = 'block';
+        if (semFoto) semFoto.style.display = 'none';
+    });
+</script>
+{% endblock %}

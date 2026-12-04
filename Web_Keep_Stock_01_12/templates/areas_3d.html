@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='areas.css') }}">
+
+<div id="hero_produtos">
+    <div id="titulo_produtos" style="margin-left: 0px;">
+        <h5> Estoque </h5> <img src="../static/Icons/Verdes/seta_direita.svg" alt="Seta para direita" id="seta_direita">
+        <h5> <a href="{{ url_for('areas') }}" class="link-titulo-3d">Áreas</a> </h5> <img src="../static/Icons/Verdes/seta_direita.svg" alt="Seta para direita">
+        <h2> Visualização 3D </h2>
+    </div>
+</div>
+
+<main class="container-fluid px-4 pb-5">
+    <div class="row g-4">
+        <aside class="col-12 col-xl-3">
+            <div class="painel-dashboard painel-3d">
+                <label class="form-label fw-bold" for="seletor_area_3d">Área exibida</label>
+                <select class="form-select mb-3" id="seletor_area_3d">
+                    <option value="">Todas as áreas</option>
+                    {% for area in dados_areas %}
+                    <option value="{{ area.id_area }}" {% if area_selecionada == area.id_area %}selected{% endif %}>{{ area.nome }}</option>
+                    {% endfor %}
+                </select>
+
+                <div id="resumo_3d"></div>
+
+                <h6 class="titulo-legenda">Legenda</h6>
+                <ul class="legenda-3d">
+                    <li><i style="background-color: #148577;"></i> Estoque normal</li>
+                    <li><i style="background-color: #e0a100;"></i> Perto do mínimo</li>
+                    <li><i style="background-color: #dc3545;"></i> Estoque baixo</li>
+                    <li><i class="sensor" style="background-color: #18c7b3;"></i> Sensor adequado</li>
+                    <li><i class="sensor" style="background-color: #dc3545;"></i> Sensor fora da faixa</li>
+                </ul>
+
+                <p class="ajuda-3d">Arraste para girar, use a roda do mouse para aproximar e clique em um produto ou sensor para ver os detalhes. Os sensores ficam presos na prateleira cadastrada.</p>
+                {% if total_sem_area %}
+                <div class="alert alert-warning py-2 mb-0">
+                    {{ total_sem_area }} produto(s) sem área definida não aparecem na cena.
+                    <a href="{{ url_for('produtos') }}">Definir em Produtos</a>.
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="painel-dashboard painel-3d mt-3" id="detalhes_3d" style="display: none;"></div>
+        </aside>
+
+        <section class="col-12 col-xl-9">
+            {% if dados_areas %}
+            <div class="cena-3d" id="cena_3d">
+                <div class="tooltip-3d" id="tooltip_3d"></div>
+            </div>
+            {% else %}
+            <div class="alert alert-info">Nenhuma área cadastrada. <a href="{{ url_for('areas') }}">Cadastre uma área</a> para montar a visualização.</div>
+            {% endif %}
+        </section>
+    </div>
+</main>
+
+{% if dados_areas %}
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+</script>
+<script>
+    const dadosAreas3d = {{ dados_areas|tojson }};
+    const areaSelecionada3d = {{ area_selecionada|tojson }};
+    const urlProdutos3d = "{{ url_for('produtos') }}";
+</script>
+<script type="module" src="{{ url_for('static', filename='javascript/area.js') }}"></script>
+{% endif %}
+{% endblock %}

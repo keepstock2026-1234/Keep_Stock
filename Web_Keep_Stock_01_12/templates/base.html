@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keep Stock | Gestão de estoque</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Fonte -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <!-- Acessibilidade -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='acessibilidade.css') }}">
+
+</head>
+
+<body>
+    <link rel="stylesheet" href="../static/dashboard.css">
+
+    <div class="app-layout">
+
+        <aside class="sidebar">
+            <div class="logo mb-4 text-center">
+                <h5 class="mt-2">
+                    <img src="../static/Image/Keep_Stock_logo_branca.png" alt="Keep Stock" class="logo-completa">
+                    <img src="../static/Image/Keep_caixa_logo00.png" alt="Keep Stock" class="logo-recolhida">
+                </h5>
+            </div>
+
+            <nav class="d-flex flex-column sidebar_colunas">
+                <a href="{{ url_for('index') }}" class="dashboard {% if request.endpoint == 'index' %}active{% endif %}">
+                    <i><img src="../static/Icons/Brancos/dashboard_branca.svg" alt="" class="Imagem_Dashboard_Branca">
+                        <img src="../static/Icons/Verdes/dashboard.svg" alt="" class="Imagem_Dashboard_Verde"></i>
+                    <span>Dashboard</span>
+                </a>
+
+                <a href="{{ url_for('produtos') }}" class="produtos {% if request.endpoint == 'produtos' %}active{% endif %}">
+                    <i><img src="../static/Icons/Brancos/medicação (branca).svg" alt="" class="Imagem_Produtos_Branca">
+                        <img src="../static/Icons/Verdes/medicação.svg" alt="" class="Imagem_Produtos_Verde"> </i>
+                    <span>Produtos</span>
+                </a>
+
+                <a href="{{ url_for('pedidos') }}" class="pedidos {% if request.endpoint == 'pedidos' %}active{% endif %}">
+                    <i><img src="../static/Icons/Brancos/novo_pedido_branco.svg" alt="" class="Imagem_Pedidos_Branca">
+                        <img src="../static/Icons/Verdes/novo_pedido.svg" alt="" class="Imagem_Pedidos_Verde"></i>
+                    <span>Pedidos</span>
+                </a>
+
+                <a href="{{ url_for('movimentacoes') }}" class="movimentacoes {% if request.endpoint == 'movimentacoes' %}active{% endif %}">
+                    <i><img src="../static/Icons/Brancos/movimentacoes_branca.svg" alt=""
+                            class="Imagem_Movimentacoes_Branca"> <img
+                            src="../static/Icons/Verdes/movimentacoes_verde.svg" alt=""
+                            class="Imagem_Movimentacoes_Verde"></i>
+                    <span>Movimentação</span>
+                </a>
+
+                <a href="{{ url_for('areas') }}" class="areas {% if request.endpoint == 'areas' %}active{% endif %}">
+                    <i><img src="../static/Icons/Brancos/area_branca.svg" alt="" class="Imagem_Areas_Branca"> <img
+                            src="../static/Icons/Verdes/area_verde.svg" alt="" class="Imagem_Areas_Verde"></i>
+                    <span>Áreas</span>
+                </a>
+
+                <a href="{{ url_for('fornecedores') }}" class="fornecedores {% if request.endpoint == 'fornecedores' %}active{% endif %}">
+                    <i><img src="../static/Icons/Brancos/fornecedor_branca.svg" alt="" class="Imagem_Fornecedor_Branca">
+                        <img src="../static/Icons/Verdes/fornecedor_verde.svg" alt=""
+                            class="Imagem_Fornecedor_Verde"></i>
+                    <span>Fornecedores</span>
+                </a>
+
+                <a href="{{ url_for('clientes') }}" class="clientes {% if request.endpoint == 'clientes' %}active{% endif %}">
+                    <i><img src="../static/Icons/Brancos/person_branca.svg" alt="" class="Imagem_Clientes_Branca"> <img
+                            src="../static/Icons/Verdes/pessoa_verde.svg" alt="" class="Imagem_Clientes_Verde"></i>
+                    <span>Clientes</span>
+                </a>
+
+                <a href="{{ url_for('sensores') }}" class="sensores {% if request.endpoint == 'sensores' %}active{% endif %}">
+                    <i><img src="../static/Icons/Brancos/sensor_branco.svg" alt="" class="Imagem_Sensores_Branca"> <img
+                            src="../static/Icons/Verdes/sensor_verde.svg" alt="" class="Imagem_Sensores_Verde"></i>
+                    <span>Sensores</span>
+                </a>
+
+                <a href="{{ url_for('relatorios') }}" class="relatorios {% if request.endpoint == 'relatorios' %}active{% endif %}">
+                    <i><img src="../static/Icons/Brancos/financeiro (branco).svg" alt=""
+                            class="Imagem_Relatorios_Branca"> <img src="../static/Icons/Verdes/relatorios_verde.svg"
+                            alt="" class="Imagem_Relatorios_Verde"></i>
+                    <span>Relatórios</span>
+                </a>
+
+                <a href="{{ url_for('configuracoes') }}" class="configuracoes {% if request.endpoint == 'configuracoes' %}active{% endif %}">
+                    <i><img src="../static/Icons/Brancos/config_branca.svg" alt="" class="Imagem_Configuracoes_Branca">
+                        <img src="../static/Icons/Verdes/configu_verde.svg" alt=""
+                            class="Imagem_Configuracoes_Verde"></i>
+                    <span>Configurações</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-rodape">
+                <div id="logout">
+                    <a href="{{ url_for('logout') }}" id="btn-logout">
+                        <i> <img src="../static/Icons/Brancos/logout_branca.svg" alt=""></i>
+                        <span>Logout</span>
+                    </a>
+                </div>
+
+                <button type="button" class="sidebar-toggle" aria-label="Recolher menu">
+                    <img class="seta-recolher" src="../static/Icons/Verdes/left.svg" alt="">
+                    <img class="seta-expandir" src="../static/Icons/Verdes/right.svg" alt="">
+                </button>
+            </div>
+
+        </aside>
+
+        <main class="main-content">
+
+            <!-- Barra superior -->
+            <div class="barra-superior">
+                <div class="area-notificacoes">
+                    <button type="button" id="botao_notificacoes" aria-label="Notificações" aria-expanded="false" aria-controls="painel_notificacoes">
+                        <img src="../static/Icons/Brancos/notificacao_branca.svg" alt="" width="22">
+                        {% if total_notificacoes_nao_lidas %}
+                        <span class="contador-notificacoes">{{ total_notificacoes_nao_lidas if total_notificacoes_nao_lidas < 100 else '99+' }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="painel-notificacoes" id="painel_notificacoes">
+                        <div class="topo-painel-notificacoes">
+                            <strong>Notificações</strong>
+                            <span>{{ total_notificacoes_nao_lidas }} não lida(s)</span>
+                        </div>
+
+                        <div class="lista-painel-notificacoes">
+                            {% for notificacao in notificacoes_painel %}
+                            <a href="{{ url_for('abrir_notificacao', id=notificacao.id_notificacao) }}" class="item-painel-notificacao {% if not notificacao.lida %}nao-lida{% endif %} tipo-{{ notificacao.tipo or 'geral' }}">
+                                <strong>{{ notificacao.titulo }}</strong>
+                                <p>{{ notificacao.mensagem }}</p>
+                                <small>{{ notificacao.data_envio|data_br }}</small>
+                            </a>
+                            {% else %}
+                            <p class="painel-vazio">Nenhuma notificação.</p>
+                            {% endfor %}
+                        </div>
+
+                        {% if notificacoes_painel %}
+                        <div class="rodape-painel-notificacoes">
+                            <form method="POST" action="{{ url_for('ler_todas_notificacoes') }}">
+                                <button type="submit" {% if not total_notificacoes_nao_lidas %}disabled{% endif %}>Marcar todas como lidas</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('limpar_notificacoes_lidas') }}">
+                                <button type="submit">Limpar lidas</button>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <a href="{{ url_for('configuracoes') }}" class="usuario-barra">
+                    {% if session.usuario and session.usuario.tem_foto %}
+                    <img src="{{ url_for('imagem_registro', tipo='usuario', id=session.usuario.id) }}" alt="Foto de perfil" class="foto-barra">
+                    {% else %}
+                    <span class="foto-barra sem-foto">{{ ((session.usuario.nome if session.usuario else '') or 'U')[:1]|upper }}</span>
+                    {% endif %}
+                    <span class="nome-barra">{{ session.usuario.nome if session.usuario else '' }}</span>
+                </a>
+            </div>
+
+            {% with mensagens = get_flashed_messages(with_categories=true) %}
+            {% if mensagens %}
+            <div class="mensagens-flash px-4 pt-3">
+                {% for categoria, mensagem in mensagens %}
+                <div class="alert {% if categoria == 'sucesso' %}alert-success{% else %}alert-danger{% endif %} alert-dismissible fade show"
+                    role="alert">
+                    {{ mensagem }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            {% block conteudo %}{% endblock %}
+        </main>
+
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Modal JS -->
+    <script src="{{ url_for('static', filename='javascript/modal.js') }}"></script>
+    <!-- Leitor de Tela -->
+    <script src="{{ url_for('static', filename='javascript/leitor_tela.js') }}"></script>
+    <script>
+        // Painel de notificações da barra superior
+        const botaoNotificacoes = document.getElementById('botao_notificacoes');
+        const painelNotificacoes = document.getElementById('painel_notificacoes');
+
+        function abrirPainelNotificacoes(evento) {
+            if (evento) {
+                evento.preventDefault();
+                evento.stopPropagation();
+            }
+            const aberto = painelNotificacoes.classList.toggle('aberto');
+            botaoNotificacoes.setAttribute('aria-expanded', String(aberto));
+        }
+
+        botaoNotificacoes.addEventListener('click', abrirPainelNotificacoes);
+
+        document.addEventListener('click', function (evento) {
+            if (!painelNotificacoes.contains(evento.target) && evento.target !== botaoNotificacoes) {
+                painelNotificacoes.classList.remove('aberto');
+                botaoNotificacoes.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        document.addEventListener('keydown', function (evento) {
+            if (evento.key === 'Escape') {
+                painelNotificacoes.classList.remove('aberto');
+                botaoNotificacoes.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const sidebar = document.querySelector('.sidebar');
+            const mainContent = document.querySelector('.main-content');
+            const toggleButton = document.querySelector('.sidebar-toggle');
+            const savedState = localStorage.getItem('keepstock-sidebar-collapsed') === 'true';
+
+            if (savedState) {
+                sidebar.classList.add('collapsed');
+                mainContent.classList.add('expanded');
+                toggleButton.setAttribute('aria-label', 'Expandir menu');
+            }
+
+            toggleButton.addEventListener('click', function () {
+                const collapsed = sidebar.classList.toggle('collapsed');
+                mainContent.classList.toggle('expanded', collapsed);
+                localStorage.setItem('keepstock-sidebar-collapsed', collapsed);
+                if (collapsed) {
+                    toggleButton.setAttribute('aria-label', 'Expandir menu');
+                } else {
+                    toggleButton.setAttribute('aria-label', 'Recolher menu');
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

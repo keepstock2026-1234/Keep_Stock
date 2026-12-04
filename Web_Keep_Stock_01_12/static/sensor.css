@@ -1,0 +1,76 @@
+/* LEITURAS DO SENSOR */
+
+#titulo_produtos .link-titulo {
+    color: #148577;
+    text-decoration: none;
+}
+
+#titulo_produtos .link-titulo:hover {
+    color: #18c7b3;
+}
+
+.cartao-leitura {
+    height: 100%;
+    padding: 16px 18px;
+    border-radius: 12px;
+    border: 2px solid #bab9b9;
+    background-color: #148577;
+    color: #ffffff;
+}
+
+.cartao-leitura.alerta {
+    background-color: #b02a37;
+}
+
+.cartao-leitura span {
+    display: block;
+    font-size: 0.9rem;
+}
+
+.cartao-leitura strong {
+    display: block;
+    margin: 6px 0;
+    font-size: 1.9rem;
+}
+
+.cartao-leitura strong.texto-situacao {
+    font-size: 1.4rem;
+}
+
+.cartao-leitura small {
+    display: block;
+    color: #d8f1ec;
+    font-size: 0.78rem;
+}
+
+.grafico-sensor {
+    position: relative;
+    height: 320px;
+}
+
+.tabela-leituras {
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+.painel-filtros .form-switch {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.form-check-input:checked {
+    background-color: #148577;
+    border-color: #148577;
+}
+
+@media (max-width: 576px) {
+    .grafico-sensor {
+        height: 240px;
+    }
+
+    .cartao-leitura strong {
+        font-size: 1.4rem;
+    }
+}

@@ -1,0 +1,541 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='movimentacoes.css') }}">
+
+{% set filtros_ativos = tipo_filtro or produto_filtro or data_inicio_filtro or data_fim_filtro %}
+{% if tipo_filtro == 'entrada' %}{% set aba_inicial = 'entradas' %}
+{% elif tipo_filtro == 'saida' %}{% set aba_inicial = 'saidas' %}
+{% elif tipo_filtro == 'pedido' %}{% set aba_inicial = 'pedidos' %}
+{% else %}{% set aba_inicial = 'todas' %}{% endif %}
+
+<header class="barra_pesquisa mb-4">
+    <nav class="navbar navbar-light bg-light p-3">
+        <div class="container-fluid">
+            <form class="d-flex mx-auto w-100" role="search" method="GET" action="{{ url_for('movimentacoes') }}" style="max-width: 600px;">
+                <div class="input-group">
+                    <input class="form-control" type="search" name="q" value="{{ termo or '' }}" placeholder="Pesquisar Movimentações..."
+                        aria-label="Pesquisar">
+                    <button id="pesquisar_produto" type="submit">
+                        <img src="../static/Icons/Brancos/pesquisar.svg" alt="Buscar" width="20">
+                    </button>
+                    <button id="filtro_produto" type="button" aria-expanded="{{ 'true' if filtros_ativos else 'false' }}" aria-controls="painel_filtros_movimentacoes">
+                        <img src="../static/Icons/Brancos/filtro.svg" alt="Filtros" width="20">
+                    </button>
+                    <button id="adicionar_entrada" type="button" data-bs-toggle="offcanvas"
+                        data-bs-target="#offcanvasEntrada">
+                        <img src="../static/Icons/Brancos/adicionar.svg" alt="Entrada" width="20">
+                        <p>Adicionar Entrada</p>
+                    </button>
+                    <button id="adicionar_saida" type="button" data-bs-toggle="offcanvas"
+                        data-bs-target="#offcanvasSaida">
+                        <img src="../static/Icons/Brancos/adicionar.svg" alt="Saída" width="20">
+                        <p>Adicionar Saída</p>
+                    </button>
+                </div>
+            </form>
+            <div style="width: 100px;" class="d-none d-lg-block"></div>
+        </div>
+    </nav>
+</header>
+
+<div class="painel-filtros" id="painel_filtros_movimentacoes" style="display: {% if filtros_ativos %}block{% else %}none{% endif %};">
+    <h3>Filtros de movimentações</h3>
+    <form method="GET" action="{{ url_for('movimentacoes') }}" class="row g-3 align-items-end">
+        <input type="hidden" name="q" value="{{ termo or '' }}">
+        <div class="col-md-3">
+            <label class="form-label" for="filtro_tipo">Tipo</label>
+            <select class="form-select" id="filtro_tipo" name="tipo">
+                <option value="" {% if not tipo_filtro %}selected{% endif %}>Todas</option>
+                <option value="entrada" {% if tipo_filtro == 'entrada' %}selected{% endif %}>Entradas</option>
+                <option value="saida" {% if tipo_filtro == 'saida' %}selected{% endif %}>Saídas</option>
+                <option value="pedido" {% if tipo_filtro == 'pedido' %}selected{% endif %}>Pedidos aguardando</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="filtro_produto_mov">Produto</label>
+            <select class="form-select" id="filtro_produto_mov" name="produto">
+                <option value="">Todos</option>
+                {% for produto in produtos %}
+                <option value="{{ produto.id_produto }}" {% if produto_filtro == produto.id_produto %}selected{% endif %}>{{ produto.nome }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="filtro_data_inicio">De</label>
+            <input class="form-control" id="filtro_data_inicio" type="date" name="data_inicio" value="{{ data_inicio_filtro or '' }}">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="filtro_data_fim">Até</label>
+            <input class="form-control" id="filtro_data_fim" type="date" name="data_fim" value="{{ data_fim_filtro or '' }}">
+        </div>
+        <div class="col-md-2 acoes-filtros">
+            <button type="submit" class="btn btn-success flex-fill">Aplicar</button>
+            <a href="{{ url_for('movimentacoes') }}" class="btn btn-outline-secondary flex-fill">Limpar</a>
+        </div>
+    </form>
+</div>
+
+
+<div id="hero_produtos">
+    <div id="titulo_produtos">
+        <h5> Estoque </h5> <img src="../static/Icons/Verdes/seta_direita.svg" alt="Seta para direita" id="seta_direita">
+        <h2> Movimentações </h2>
+    </div>
+</div>
+
+<main class="container-fluid px-4 pb-5">
+    <section class="resumo-movimentacoes mb-4">
+        <div class="row g-3">
+            <div class="col-6 col-xl-3">
+                <div class="cartao-movimentacao entrada">
+                    <span>Unidades que entraram</span>
+                    <strong>+{{ total_entradas }}</strong>
+                    <small>{{ entradas|length }} registro(s)</small>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="cartao-movimentacao saida">
+                    <span>Unidades que saíram</span>
+                    <strong>-{{ total_saidas }}</strong>
+                    <small>{{ saidas|length }} registro(s), {{ total_saidas_pedidos }} por pedido</small>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="cartao-movimentacao">
+                    <span>Saldo do período</span>
+                    <strong>{{ '+' if saldo > 0 else '' }}{{ saldo }}</strong>
+                    <small>{% if data_inicio_filtro or data_fim_filtro %}Período filtrado{% else %}Todo o histórico{% endif %}</small>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="cartao-movimentacao pedido">
+                    <span>Pedidos aguardando</span>
+                    <strong>{{ pedidos_aguardando|length }}</strong>
+                    <small>Pendentes ou em separação</small>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <ul class="nav nav-tabs abas-sistema" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if aba_inicial == 'todas' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#aba_todas" type="button" role="tab">
+                Todas <span class="selo selo-manual">{{ historico|length }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if aba_inicial == 'entradas' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#aba_entradas" type="button" role="tab">
+                Entradas <span class="selo selo-entrada">{{ entradas|length }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if aba_inicial == 'saidas' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#aba_saidas" type="button" role="tab">
+                Saídas <span class="selo selo-saida">{{ saidas|length }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if aba_inicial == 'pedidos' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#aba_pedidos" type="button" role="tab">
+                Aguardando (pedidos) <span class="selo selo-aguardando">{{ pedidos_aguardando|length }}</span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- Todas as movimentações -->
+        <section class="tab-pane fade {% if aba_inicial == 'todas' %}show active{% endif %}" id="aba_todas" role="tabpanel">
+            <div class="lista-container table-responsive">
+                {% if historico %}
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tipo</th>
+                            <th>Produto</th>
+                            <th>Quantidade</th>
+                            <th>Cliente</th>
+                            <th>Origem</th>
+                            <th>Registrado por</th>
+                            <th>Data</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in historico[:100] %}
+                        <tr>
+                            <td><span class="selo {{ item.tipo|classe_selo }}">{{ item.tipo }}</span></td>
+                            <td>{{ item.produto }}</td>
+                            {% if item.tipo == 'Entrada' %}
+                            <td style="color: #28a745; font-weight: bold;">+{{ item.quantidade }}</td>
+                            {% else %}
+                            <td style="color: #dc3545; font-weight: bold;">-{{ item.quantidade }}</td>
+                            {% endif %}
+                            <td>{{ item.cliente or '-' }}</td>
+                            <td>
+                                {% if item.id_pedido %}
+                                <a href="{{ url_for('pedidos', q=item.id_pedido) }}" class="selo selo-pedido text-decoration-none">{{ item.origem }}</a>
+                                {% else %}
+                                <span class="selo selo-manual">{{ item.tipo_saida or 'Manual' }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.usuario }}</td>
+                            <td>{{ item.data|data_br }}</td>
+                            <td class="text-nowrap">
+                                {% if item.tipo == 'Entrada' %}
+                                <button onclick='abrirModalEditarEntrada("{{ item.id }}", "{{ item.id_produto }}", "{{ item.quantidade }}", "{{ item.data_original }}")' class="btn btn-primary btn-sm" type="button">Editar</button>
+                                <button onclick='excluirEntrada("{{ item.id }}")' class="btn btn-danger btn-sm" type="button">Excluir</button>
+                                {% else %}
+                                <button onclick='abrirModalEditarSaida("{{ item.id }}", "{{ item.id_produto }}", "{{ item.quantidade }}", "{{ item.tipo_saida }}", "{{ item.id_cliente if item.id_cliente is not none else '' }}", "{{ item.data_original }}", "{{ item.id_pedido or '' }}")' class="btn btn-primary btn-sm" type="button">Editar</button>
+                                <button onclick='excluirSaida("{{ item.id }}", "{{ item.id_pedido or '' }}")' class="btn btn-danger btn-sm" type="button">Excluir</button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if historico|length > 100 %}
+                <p class="texto-ajuda mt-2 mb-0">Mostrando as 100 mais recentes de {{ historico|length }}. Use a pesquisa ou os filtros para encontrar as demais.</p>
+                {% endif %}
+                {% else %}
+                <div class="alert alert-info mb-0">{% if termo or filtros_ativos %}Nenhuma movimentação encontrada para os filtros informados.{% else %}Nenhuma movimentação cadastrada.{% endif %}</div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Entradas -->
+        <section class="tab-pane fade {% if aba_inicial == 'entradas' %}show active{% endif %}" id="aba_entradas" role="tabpanel">
+            <div class="lista-container table-responsive">
+                {% if entradas %}
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Produto</th>
+                            <th>Quantidade</th>
+                            <th>Data</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in (historico|selectattr('tipo', 'equalto', 'Entrada')|list)[:100] %}
+                        <tr>
+                            <td>{{ item.produto }}</td>
+                            <td style="color: #28a745; font-weight: bold;">+{{ item.quantidade }}</td>
+                            <td>{{ item.data|data_br }}</td>
+                            <td class="text-nowrap">
+                                <button onclick='abrirModalEditarEntrada("{{ item.id }}", "{{ item.id_produto }}", "{{ item.quantidade }}", "{{ item.data_original }}")' class="btn btn-primary btn-sm" type="button">Editar</button>
+                                <button onclick='excluirEntrada("{{ item.id }}")' class="btn btn-danger btn-sm" type="button">Excluir</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if entradas|length > 100 %}
+                <p class="texto-ajuda mt-2 mb-0">Mostrando as 100 mais recentes de {{ entradas|length }}. Use a pesquisa ou os filtros para encontrar as demais.</p>
+                {% endif %}
+                {% else %}
+                <div class="alert alert-info mb-0">{% if termo %}Nenhuma entrada encontrada para "{{ termo }}".{% else %}Nenhuma entrada cadastrada.{% endif %}</div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Saídas -->
+        <section class="tab-pane fade {% if aba_inicial == 'saidas' %}show active{% endif %}" id="aba_saidas" role="tabpanel">
+            <div class="lista-container table-responsive">
+                {% if saidas %}
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Produto</th>
+                            <th>Quantidade</th>
+                            <th>Tipo</th>
+                            <th>Cliente</th>
+                            <th>Origem</th>
+                            <th>Data</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in (historico|selectattr('tipo', 'equalto', 'Saída')|list)[:100] %}
+                        <tr>
+                            <td>{{ item.produto }}</td>
+                            <td style="color: #dc3545; font-weight: bold;">-{{ item.quantidade }}</td>
+                            <td>{{ item.tipo_saida or 'N/A' }}</td>
+                            <td>{{ item.cliente or 'N/A' }}</td>
+                            <td>
+                                {% if item.id_pedido %}
+                                <a href="{{ url_for('pedidos', q=item.id_pedido) }}" class="selo selo-pedido text-decoration-none">{{ item.origem }}</a>
+                                {% else %}
+                                <span class="selo selo-manual">Manual</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.data|data_br }}</td>
+                            <td class="text-nowrap">
+                                <button onclick='abrirModalEditarSaida("{{ item.id }}", "{{ item.id_produto }}", "{{ item.quantidade }}", "{{ item.tipo_saida }}", "{{ item.id_cliente if item.id_cliente is not none else '' }}", "{{ item.data_original }}", "{{ item.id_pedido or '' }}")' class="btn btn-primary btn-sm" type="button">Editar</button>
+                                <button onclick='excluirSaida("{{ item.id }}", "{{ item.id_pedido or '' }}")' class="btn btn-danger btn-sm" type="button">Excluir</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if saidas|length > 100 %}
+                <p class="texto-ajuda mt-2 mb-0">Mostrando as 100 mais recentes de {{ saidas|length }}. Use a pesquisa ou os filtros para encontrar as demais.</p>
+                {% endif %}
+                {% else %}
+                <div class="alert alert-info mb-0">{% if termo %}Nenhuma saída encontrada para "{{ termo }}".{% else %}Nenhuma saída cadastrada.{% endif %}</div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Pedidos aguardando -->
+        <section class="tab-pane fade {% if aba_inicial == 'pedidos' %}show active{% endif %}" id="aba_pedidos" role="tabpanel">
+            <p class="texto-ajuda">Os pedidos geram a saída do estoque automaticamente quando são marcados como <strong>Concluído</strong> na tela de pedidos.</p>
+            {% if pedidos_aguardando %}
+            <div class="row g-3">
+                {% for pedido in pedidos_aguardando %}
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="cartao-pedido-aguardando">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <h5>Pedido #{{ pedido.id_pedido }}</h5>
+                                <small>{{ pedido.cliente }}</small>
+                            </div>
+                            <span class="selo {{ pedido.status_pedido|classe_selo }}">{{ pedido.status_pedido }}</span>
+                        </div>
+                        <p class="mb-1 mt-2"><strong>Pedido em:</strong> {{ pedido.data_pedido|data_br(false) }}</p>
+                        <p class="mb-2"><strong>Previsão:</strong> {{ pedido.data_prevista|data_br(false) }}</p>
+                        {% if pedido.itens %}
+                        <ul class="itens-pedido-aguardando">
+                            {% for item in pedido.itens %}
+                            <li><span>{{ item.produto }}</span> <strong>-{{ item.quantidade }}</strong></li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <p class="text-muted mb-2">Pedido sem itens cadastrados.</p>
+                        {% endif %}
+                        <a href="{{ url_for('pedidos', q=pedido.id_pedido) }}" class="btn btn-sm btn-success w-100">Abrir pedido</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="alert alert-info mb-0">Nenhum pedido aguardando movimentação.</div>
+            {% endif %}
+        </section>
+    </div>
+</main>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasEntrada">
+    <div class="offcanvas-header bg-light text-dark" id="titulo_canvas_adicionar">
+        <h5>Adicionar Entrada</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form class="row g-3" method="POST" action="{{ url_for('salvar_entrada') }}">
+            <div class="col-12">
+                <label class="form-label">Produto</label>
+                <select class="form-select" name="id_produto" required>
+                    <option value="">Selecione</option>
+                    {% for produto in produtos %}
+                    <option value="{{ produto.id_produto }}">{{ produto.nome }} (estoque: {{ produto.quantidade_atual or 0 }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Quantidade</label>
+                <input type="number" min="1" class="form-control" name="quantidade" required>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Data/Hora</label>
+                <input type="datetime-local" class="form-control" name="data_entrada">
+                <small class="text-muted">Deixe em branco para usar a data e hora atuais.</small>
+            </div>
+            <div class="col-12 d-grid gap-2 mt-4">
+                <button type="submit" class="btn btn-success">Salvar Entrada</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasEditarEntrada">
+    <div class="offcanvas-header bg-light text-dark" id="titulo_canvas_editar">
+        <h5>Editar Entrada</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form class="row g-3" id="formEditarEntrada" method="POST" action="">
+            <div class="col-12">
+                <label class="form-label">Produto</label>
+                <select class="form-select" id="edit_entrada_produto" name="id_produto" required>
+                    <option value="">Selecione</option>
+                    {% for produto in produtos %}
+                    <option value="{{ produto.id_produto }}">{{ produto.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Quantidade</label>
+                <input type="number" min="1" class="form-control" id="edit_entrada_quantidade" name="quantidade" required>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Data/Hora</label>
+                <input type="datetime-local" class="form-control" id="edit_entrada_data" name="data_entrada">
+            </div>
+            <div class="col-12 d-grid gap-2 mt-4">
+                <button type="submit" class="btn btn-success">Salvar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasSaida">
+    <div class="offcanvas-header bg-light text-dark" id="titulo_canvas_adicionar">
+        <h5>Adicionar Saída</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form class="row g-3" method="POST" action="{{ url_for('salvar_saida') }}">
+            <div class="col-12">
+                <label class="form-label">Produto</label>
+                <select class="form-select" name="id_produto" required>
+                    <option value="">Selecione</option>
+                    {% for produto in produtos %}
+                    <option value="{{ produto.id_produto }}">{{ produto.nome }} (estoque: {{ produto.quantidade_atual or 0 }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Quantidade</label>
+                <input type="number" min="1" class="form-control" name="quantidade" required>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Tipo de Saída</label>
+                <select class="form-select" name="tipo_saida">
+                    <option selected>Venda</option>
+                    <option>Descarte</option>
+                    <option>Transferência</option>
+                    <option>Devolução</option>
+                </select>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Cliente</label>
+                <select class="form-select" name="id_cliente">
+                    <option value="">Nenhum</option>
+                    {% for cliente in clientes %}
+                    <option value="{{ cliente.id_cliente }}">{{ cliente.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Data/Hora</label>
+                <input type="datetime-local" class="form-control" name="data_saida">
+                <small class="text-muted">Deixe em branco para usar a data e hora atuais.</small>
+            </div>
+            <div class="col-12 d-grid gap-2 mt-4">
+                <button type="submit" class="btn btn-success">Salvar Saída</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasEditarSaida">
+    <div class="offcanvas-header bg-light text-dark" id="titulo_canvas_editar">
+        <h5>Editar Saída</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form class="row g-3" id="formEditarSaida" method="POST" action="">
+            <input type="hidden" id="edit_saida_pedido" name="id_pedido">
+            <div class="col-12" id="aviso_saida_pedido" style="display: none;">
+                <div class="alert alert-warning mb-0">Esta saída foi gerada por um pedido. Para refazer todas as saídas do pedido, altere o status dele na tela de pedidos.</div>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Produto</label>
+                <select class="form-select" id="edit_saida_produto" name="id_produto" required>
+                    <option value="">Selecione</option>
+                    {% for produto in produtos %}
+                    <option value="{{ produto.id_produto }}">{{ produto.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Quantidade</label>
+                <input type="number" min="1" class="form-control" id="edit_saida_quantidade" name="quantidade" required>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Tipo de Saída</label>
+                <select class="form-select" id="edit_saida_tipo" name="tipo_saida">
+                    <option>Venda</option>
+                    <option>Descarte</option>
+                    <option>Transferência</option>
+                    <option>Devolução</option>
+                </select>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Cliente</label>
+                <select class="form-select" id="edit_saida_cliente" name="id_cliente">
+                    <option value="">Nenhum</option>
+                    {% for cliente in clientes %}
+                    <option value="{{ cliente.id_cliente }}">{{ cliente.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Data/Hora</label>
+                <input type="datetime-local" class="form-control" id="edit_saida_data" name="data_saida">
+            </div>
+            <div class="col-12 d-grid gap-2 mt-4">
+                <button type="submit" class="btn btn-success">Salvar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const botaoFiltroMovimentacoes = document.getElementById('filtro_produto');
+    const painelFiltroMovimentacoes = document.getElementById('painel_filtros_movimentacoes');
+    if (botaoFiltroMovimentacoes && painelFiltroMovimentacoes) {
+        botaoFiltroMovimentacoes.addEventListener('click', function () {
+            const estaFechado = painelFiltroMovimentacoes.style.display === 'none';
+            painelFiltroMovimentacoes.style.display = estaFechado ? 'block' : 'none';
+            this.setAttribute('aria-expanded', String(estaFechado));
+        });
+    }
+
+    function abrirModalEditarEntrada(id, id_produto, quantidade, data_entrada) {
+        const form = document.getElementById('formEditarEntrada');
+        form.action = "/entrada/atualizar/" + id;
+        document.getElementById('edit_entrada_produto').value = id_produto;
+        document.getElementById('edit_entrada_quantidade').value = quantidade;
+        document.getElementById('edit_entrada_data').value = (data_entrada || '').slice(0, 16);
+        new bootstrap.Offcanvas(document.getElementById('offcanvasEditarEntrada')).show();
+    }
+
+    function excluirEntrada(id) {
+        if (confirm('Deseja realmente excluir esta entrada? O estoque do produto será ajustado.')) {
+            window.location.href = '/entrada/excluir/' + id;
+        }
+    }
+
+    function abrirModalEditarSaida(id, id_produto, quantidade, tipo_saida, id_cliente, data_saida, id_pedido) {
+        const form = document.getElementById('formEditarSaida');
+        form.action = "/saida/atualizar/" + id;
+        document.getElementById('edit_saida_produto').value = id_produto;
+        document.getElementById('edit_saida_quantidade').value = quantidade;
+        document.getElementById('edit_saida_tipo').value = tipo_saida || 'Venda';
+        document.getElementById('edit_saida_cliente').value = id_cliente || '';
+        document.getElementById('edit_saida_data').value = (data_saida || '').slice(0, 16);
+        document.getElementById('edit_saida_pedido').value = id_pedido || '';
+        document.getElementById('aviso_saida_pedido').style.display = id_pedido ? 'block' : 'none';
+        new bootstrap.Offcanvas(document.getElementById('offcanvasEditarSaida')).show();
+    }
+
+    function excluirSaida(id, id_pedido) {
+        let mensagem = 'Deseja realmente excluir esta saída? O estoque do produto será ajustado.';
+        if (id_pedido) {
+            mensagem = 'Esta saída foi gerada pelo pedido #' + id_pedido + '. Deseja excluí-la mesmo assim? O estoque do produto será ajustado.';
+        }
+        if (confirm(mensagem)) {
+            window.location.href = '/saida/excluir/' + id;
+        }
+    }
+</script>
+{% endblock %}

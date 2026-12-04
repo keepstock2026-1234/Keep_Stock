@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='sensores.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='sensor.css') }}">
+
+<div id="hero_produtos">
+    <div id="titulo_produtos" style="margin-left: 0px;">
+        <h5> Gestão </h5> <img src="../static/Icons/Verdes/seta_direita.svg" alt="Seta para direita" id="seta_direita">
+        <h5> <a href="{{ url_for('sensores') }}" class="link-titulo">Sensores</a> </h5> <img src="../static/Icons/Verdes/seta_direita.svg" alt="Seta para direita">
+        <h2> {{ sensor.nome or 'Sensor #' ~ sensor.id_sensor }} </h2>
+    </div>
+</div>
+
+<main class="container-fluid px-4 pb-5">
+    <section class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <div class="cartao-leitura">
+                <span>Temperatura atual</span>
+                <strong>{{ '%.1f'|format(ultima.temperatura) if ultima and ultima.temperatura is not none else '--' }} °C</strong>
+                <small>Faixa: {{ area.temperatura_min if area and area.temperatura_min is not none else '-' }} a {{ area.temperatura_max if area and area.temperatura_max is not none else '-' }} °C</small>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao-leitura">
+                <span>Umidade atual</span>
+                <strong>{{ '%.0f'|format(ultima.umidade) if ultima and ultima.umidade is not none else '--' }} %</strong>
+                <small>Faixa: {{ area.umidade_min if area and area.umidade_min is not none else '-' }} a {{ area.umidade_max if area and area.umidade_max is not none else '-' }} %</small>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao-leitura {% if situacao.status == 'Fora da faixa' %}alerta{% endif %}">
+                <span>Situação</span>
+                <strong class="texto-situacao">{{ situacao.status }}</strong>
+                <small>{{ situacao.motivos|join('; ') if situacao.motivos else tempo_ultima }}</small>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao-leitura">
+                <span>Leituras no período</span>
+                <strong>{{ leituras|length }}</strong>
+                <small>{{ fora_da_faixa }} fora da faixa</small>
+            </div>
+        </div>
+    </section>
+
+    <div class="painel-filtros mx-0">
+        <form method="GET" action="{{ url_for('sensor_detalhe', id=sensor.id_sensor) }}" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label" for="filtro_inicio_leitura">De</label>
+                <input class="form-control" id="filtro_inicio_leitura" type="date" name="data_inicio" value="{{ data_inicio_filtro or '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="filtro_fim_leitura">Até</label>
+                <input class="form-control" id="filtro_fim_leitura" type="date" name="data_fim" value="{{ data_fim_filtro or '' }}">
+            </div>
+            <div class="col-md-3 acoes-filtros">
+                <button type="submit" class="btn btn-success flex-fill">Aplicar</button>
+                <a href="{{ url_for('sensor_detalhe', id=sensor.id_sensor) }}" class="btn btn-outline-secondary flex-fill">Limpar</a>
+            </div>
+            <div class="col-md-3">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="atualizar_automatico">
+                    <label class="form-check-label" for="atualizar_automatico">Atualizar a cada 1 minuto</label>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <section class="row g-4 mb-4">
+        <div class="col-12 col-xl-8">
+            <div class="painel-dashboard">
+                <div class="titulo-painel">
+                    <h4>Temperatura e Umidade</h4>
+                    <span class="text-muted small">{{ tempo_ultima }}</span>
+                </div>
+                {% if grafico %}
+                <div class="grafico-sensor">
+                    <canvas id="grafico_leituras" aria-label="Gráfico de temperatura e umidade do sensor"></canvas>
+                </div>
+                {% else %}
+                <div class="alert alert-info mb-0">
+                    Nenhuma leitura recebida{% if data_inicio_filtro or data_fim_filtro %} no período{% endif %}.
+                    {% if not sensor.device_id %}Cadastre o código do dispositivo (IoT) na tela de sensores para receber as leituras.{% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-4">
+            <div class="painel-dashboard">
+                <h4>Dados do Sensor</h4>
+                <ul class="lista-simples">
+                    <li><span>Área</span> <strong>{{ area.nome if area else 'Sem área' }}</strong></li>
+                    <li><span>Tipo</span> <strong>{{ sensor.tipo or '-' }}</strong></li>
+                    <li><span>Modelo</span> <strong>{{ sensor.modelo or '-' }}</strong></li>
+                    <li><span>Localização</span> <strong>{{ sensor.localizacao or '-' }}</strong></li>
+                    <li><span>Código IoT</span> <strong>{{ sensor.device_id or 'Não definido' }}</strong></li>
+                    {% if resumo_temperatura %}
+                    <li><span>Temperatura mín. / máx.</span> <strong>{{ '%.1f'|format(resumo_temperatura.minima) }} / {{ '%.1f'|format(resumo_temperatura.maxima) }} °C</strong></li>
+                    <li><span>Temperatura média</span> <strong>{{ '%.1f'|format(resumo_temperatura.media) }} °C</strong></li>
+                    {% endif %}
+                    {% if resumo_umidade %}
+                    <li><span>Umidade mín. / máx.</span> <strong>{{ '%.0f'|format(resumo_umidade.minima) }} / {{ '%.0f'|format(resumo_umidade.maxima) }} %</strong></li>
+                    <li><span>Umidade média</span> <strong>{{ '%.0f'|format(resumo_umidade.media) }} %</strong></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <section class="painel-dashboard mb-4">
+        <div class="titulo-painel">
+            <h4>Adequações e Problemas</h4>
+            <button type="button" class="btn btn-success btn-sm" data-bs-toggle="offcanvas" data-bs-target="#offcanvasOcorrencia">Registrar ocorrência</button>
+        </div>
+        {% if ocorrencias %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Tipo</th>
+                        <th>Ocorrência</th>
+                        <th>Status</th>
+                        <th>Origem</th>
+                        <th>Registrado por</th>
+                        <th>Data</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ocorrencia in ocorrencias %}
+                    <tr>
+                        <td><span class="selo {{ ocorrencia.tipo|classe_selo }}">{{ ocorrencia.tipo }}</span></td>
+                        <td><strong>{{ ocorrencia.titulo }}</strong><br><small class="text-muted">{{ ocorrencia.descricao or '' }}</small></td>
+                        <td><span class="selo {{ ocorrencia.status|classe_selo }}">{{ ocorrencia.status }}</span></td>
+                        <td>{{ ocorrencia.origem }}</td>
+                        <td>{{ ocorrencia.usuario }}</td>
+                        <td>{{ ocorrencia.data_ocorrencia|data_br }}</td>
+                        <td class="text-nowrap">
+                            <form method="POST" action="{{ url_for('alterar_status_ocorrencia', id=ocorrencia.id_ocorrencia) }}" class="d-inline">
+                                <input type="hidden" name="voltar_para" value="{{ request.full_path }}">
+                                {% if ocorrencia.status == 'Aberta' %}
+                                <input type="hidden" name="status" value="Resolvida">
+                                <button type="submit" class="btn btn-success btn-sm">Resolver</button>
+                                {% else %}
+                                <input type="hidden" name="status" value="Aberta">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">Reabrir</button>
+                                {% endif %}
+                            </form>
+                            <form method="POST" action="{{ url_for('excluir_ocorrencia', id=ocorrencia.id_ocorrencia) }}" class="d-inline" onsubmit="return confirm('Deseja realmente excluir esta ocorrência?');">
+                                <input type="hidden" name="voltar_para" value="{{ request.full_path }}">
+                                <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info mb-0">Nenhuma ocorrência registrada para este sensor.</div>
+        {% endif %}
+    </section>
+
+    <section class="painel-dashboard">
+        <h4>Leituras Recebidas</h4>
+        {% if leituras %}
+        <div class="table-responsive tabela-leituras">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Data e hora</th>
+                        <th>Temperatura</th>
+                        <th>Umidade</th>
+                        <th>Situação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for leitura in leituras %}
+                    <tr>
+                        <td>{{ leitura.timestamp|data_br }}</td>
+                        <td>{{ '%.1f'|format(leitura.temperatura) if leitura.temperatura is not none else '--' }} °C</td>
+                        <td>{{ '%.0f'|format(leitura.umidade) if leitura.umidade is not none else '--' }} %</td>
+                        <td><span class="selo {{ leitura.situacao|classe_selo }}">{{ leitura.situacao }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info mb-0">Nenhuma leitura registrada.</div>
+        {% endif %}
+    </section>
+</main>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasOcorrencia">
+    <div class="offcanvas-header bg-light text-dark">
+        <h5>Registrar Ocorrência</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form class="row g-3" method="POST" action="{{ url_for('salvar_ocorrencia') }}">
+            <input type="hidden" name="id_sensor" value="{{ sensor.id_sensor }}">
+            <input type="hidden" name="id_area" value="{{ sensor.id_area or '' }}">
+            <input type="hidden" name="voltar_para" value="{{ request.full_path }}">
+            <div class="col-12">
+                <label class="form-label" for="ocorrencia_tipo">Tipo</label>
+                <select class="form-select" id="ocorrencia_tipo" name="tipo" required>
+                    <option value="Problema">Problema</option>
+                    <option value="Adequação">Adequação</option>
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="ocorrencia_titulo">Título</label>
+                <input type="text" class="form-control" id="ocorrencia_titulo" name="titulo" maxlength="255" placeholder="Ex: Ar-condicionado ajustado" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="ocorrencia_descricao">Descrição</label>
+                <textarea class="form-control" id="ocorrencia_descricao" name="descricao" rows="4"></textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="ocorrencia_status">Status</label>
+                <select class="form-select" id="ocorrencia_status" name="status">
+                    <option value="Aberta">Aberta</option>
+                    <option value="Resolvida">Resolvida</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="ocorrencia_data">Data/Hora</label>
+                <input type="datetime-local" class="form-control" id="ocorrencia_data" name="data_ocorrencia">
+            </div>
+            <div class="col-12 d-grid gap-2 mt-4">
+                <button type="submit" class="btn btn-success">Registrar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+    const leiturasGrafico = {{ grafico|tojson }};
+    const faixaArea = {{ {
+        'temperatura_min': area.temperatura_min if area else none,
+        'temperatura_max': area.temperatura_max if area else none
+    }|tojson }};
+
+    const graficoLeituras = document.getElementById('grafico_leituras');
+    if (graficoLeituras) {
+        const datasets = [
+            {
+                label: 'Temperatura (°C)',
+                data: leiturasGrafico.map(function (item) { return item.temperatura; }),
+                borderColor: '#148577',
+                backgroundColor: 'rgba(20, 133, 119, 0.12)',
+                fill: true,
+                tension: 0.25,
+                yAxisID: 'y'
+            },
+            {
+                label: 'Umidade (%)',
+                data: leiturasGrafico.map(function (item) { return item.umidade; }),
+                borderColor: '#1d5fa8',
+                backgroundColor: 'rgba(29, 95, 168, 0.08)',
+                tension: 0.25,
+                yAxisID: 'y1'
+            }
+        ];
+
+        // Faixa de temperatura da área
+        if (faixaArea.temperatura_max !== null) {
+            datasets.push({
+                label: 'Temperatura máxima',
+                data: leiturasGrafico.map(function () { return faixaArea.temperatura_max; }),
+                borderColor: '#dc3545',
+                borderDash: [6, 4],
+                pointRadius: 0,
+                yAxisID: 'y'
+            });
+        }
+        if (faixaArea.temperatura_min !== null) {
+            datasets.push({
+                label: 'Temperatura mínima',
+                data: leiturasGrafico.map(function () { return faixaArea.temperatura_min; }),
+                borderColor: '#e0a100',
+                borderDash: [6, 4],
+                pointRadius: 0,
+                yAxisID: 'y'
+            });
+        }
+
+        new Chart(graficoLeituras, {
+            type: 'line',
+            data: {
+                labels: leiturasGrafico.map(function (item) { return item.hora; }),
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    y: { position: 'left', title: { display: true, text: '°C' } },
+                    y1: { position: 'right', title: { display: true, text: '%' }, grid: { drawOnChartArea: false } },
+                    x: { ticks: { maxTicksLimit: 8 } }
+                }
+            }
+        });
+    }
+
+    // Atualização automática
+    const atualizarAutomatico = document.getElementById('atualizar_automatico');
+    let temporizador = null;
+
+    function configurarAtualizacao() {
+        if (temporizador) {
+            clearTimeout(temporizador);
+            temporizador = null;
+        }
+        if (atualizarAutomatico.checked) {
+            temporizador = setTimeout(function () { window.location.reload(); }, 60000);
+        }
+    }
+
+    try {
+        atualizarAutomatico.checked = localStorage.getItem('keepstock-sensor-automatico') === '1';
+    } catch (e) {
+        atualizarAutomatico.checked = false;
+    }
+    configurarAtualizacao();
+
+    atualizarAutomatico.addEventListener('change', function () {
+        try {
+            localStorage.setItem('keepstock-sensor-automatico', this.checked ? '1' : '0');
+        } catch (e) {
+        }
+        configurarAtualizacao();
+    });
+</script>
+{% endblock %}

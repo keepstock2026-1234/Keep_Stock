@@ -1,0 +1,302 @@
+.card-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.card-text {
+  font-size: 0.85rem;
+}
+
+.btn-editar {
+  font-size: 0.8rem;
+  background-color: #148577;
+  border: none;
+}
+
+.btn-editar:hover {
+  background-color: #18c7b3;
+}
+
+#titulo_produtos {
+  color: #148577;
+  font-weight: bold;
+  display: flex;
+  margin-right: 1000px;
+}
+
+#titulo_produtos h2 {
+  color: #148577;
+  font-weight: bold;
+  display: flex;
+  font-size: bold;
+}
+
+#titulo_produtos {
+  margin-left: 0px;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 60px;
+  margin-top: 40px;
+}
+
+#titulo_produtos h5 {
+  display: flex;
+  justify-content: center;
+  margin-top: 5px;
+  margin-right: 10px;
+}
+
+#titulo_produtos img {
+  width: 30px;
+  margin-top: -5px;
+  margin-right: 20px;
+}
+
+#alternar_grade_lista img {
+  border: none;
+  background-color: #ffffff;
+  display: flex;
+  width: 20px;
+  justify-content: right;
+  margin-right: 30px;
+}
+
+#alternar_grade_lista {
+  display: flex;
+}
+
+#alternar_grade_lista img:hover {
+  background-color: #18c7b3;
+}
+
+#hero_produtos {
+  display: flex;
+  justify-content: center;
+}
+
+#pesquisar_produto {
+  background-color: #148577;
+  margin-right: 20px;
+  border: none;
+  padding-left: 10px;
+}
+
+#pesquisar_produto:hover {
+  background-color: #18c7b3;
+}
+
+#adicionar_produto {
+  display: flex;
+  justify-content: center;
+  background-color: #148577;
+  margin-left: 20px;
+  border-radius: 5px;
+  border: none;
+  padding-left: 10px;
+}
+
+#adicionar_produto p {
+  margin-top: 5px;
+  margin-bottom: -5px;
+  color: white;
+  margin-left: 10px;
+  margin-right: 10px;
+}
+
+#adicionar_produto:hover {
+  background-color: #18c7b3;
+}
+
+#titulo_canvas_adicionar img {
+  width: 20px;
+  margin-bottom: 10px;
+  margin-left: 150px;
+}
+
+#titulo_canvas_editar img {
+  width: 20px;
+  margin-bottom: 10px;
+  margin-left: 150px;
+}
+
+#adicionar_entrada,
+#adicionar_saida {
+  display: flex;
+  justify-content: center;
+  background-color: #148577;
+  margin-left: 20px;
+  border-radius: 5px;
+  border: none;
+  padding-left: 10px;
+}
+
+#adicionar_entrada p,
+#adicionar_saida p {
+  margin-top: 5px;
+  margin-bottom: -5px;
+  color: white;
+  margin-left: 10px;
+  margin-right: 10px;
+}
+
+#adicionar_entrada:hover,
+#adicionar_saida:hover {
+  background-color: #18c7b3;
+}
+
+/* RESPONSIVO */
+
+@media (max-width: 1400px) {
+  #titulo_produtos {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+@media (max-width: 992px) {
+  #hero_produtos {
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 0 15px;
+  }
+
+  #titulo_produtos {
+    margin-top: 25px;
+    margin-bottom: 25px;
+  }
+
+  #pesquisar_produto,
+  #filtro_produto,
+  #adicionar_entrada,
+  #adicionar_saida {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  #titulo_canvas_adicionar img,
+  #titulo_canvas_editar img {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 576px) {
+  #titulo_produtos h2 {
+    font-size: 1.4rem;
+  }
+
+  #titulo_produtos h5 {
+    font-size: 0.9rem;
+  }
+
+  #titulo_produtos img {
+    margin-right: 10px;
+  }
+
+  #adicionar_entrada,
+  #adicionar_saida {
+    width: 100%;
+  }
+}
+
+/* RESUMO */
+
+.cartao-movimentacao {
+  height: 100%;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid #d5e6e1;
+  border-left: 5px solid #148577;
+  background-color: #ffffff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
+}
+
+.cartao-movimentacao span {
+  display: block;
+  color: #555555;
+  font-size: 0.85rem;
+}
+
+.cartao-movimentacao strong {
+  display: block;
+  margin: 4px 0;
+  color: #148577;
+  font-size: 1.8rem;
+}
+
+.cartao-movimentacao small {
+  color: #777777;
+  font-size: 0.75rem;
+}
+
+.cartao-movimentacao.entrada strong {
+  color: #28a745;
+}
+
+.cartao-movimentacao.saida {
+  border-left-color: #dc3545;
+}
+
+.cartao-movimentacao.saida strong {
+  color: #dc3545;
+}
+
+.cartao-movimentacao.pedido {
+  border-left-color: #e0a100;
+}
+
+.cartao-movimentacao.pedido strong {
+  color: #8a5a00;
+}
+
+#aba_todas .lista-container,
+#aba_entradas .lista-container,
+#aba_saidas .lista-container {
+  background-color: #ffffff;
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.texto-ajuda {
+  color: #555555;
+  font-size: 0.9rem;
+}
+
+/* PEDIDOS AGUARDANDO */
+
+.cartao-pedido-aguardando {
+  height: 100%;
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px solid #f0dfb3;
+  border-left: 5px solid #e0a100;
+  background-color: #ffffff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
+}
+
+.cartao-pedido-aguardando h5 {
+  margin: 0;
+  color: #148577;
+  font-weight: bold;
+}
+
+.cartao-pedido-aguardando p {
+  font-size: 0.88rem;
+}
+
+.itens-pedido-aguardando {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  font-size: 0.88rem;
+}
+
+.itens-pedido-aguardando li {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px dashed #e0e0e0;
+}
+
+.itens-pedido-aguardando li strong {
+  color: #dc3545;
+}

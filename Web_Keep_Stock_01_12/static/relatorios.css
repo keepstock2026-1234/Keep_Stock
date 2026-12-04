@@ -1,0 +1,125 @@
+.cartoes-relatorios {
+    margin-top: 10px;
+}
+
+#titulo_produtos {
+    color: #148577;
+    font-weight: bold;
+    display: flex;
+    margin-right: 1000px;
+}
+
+#titulo_produtos h2 {
+    color: #148577;
+    font-weight: bold;
+    display: flex;
+    font-size: bold;
+}
+
+#titulo_produtos {
+    margin-left: -110px;
+    display: flex;
+    justify-content: center;
+    margin-bottom: 60px;
+    margin-top: 40px;
+}
+
+#titulo_produtos h5 {
+    display: flex;
+    justify-content: center;
+    margin-top: 5px;
+    margin-right: 10px;
+}
+
+#titulo_produtos img { 
+    width: 30px;
+    margin-top: -5px;
+    margin-right: 20px;
+}
+
+.cartao-relatorio {
+    margin-top: 0;
+    border: 2px solid #bab9b9;
+}
+
+.cartao-relatorio .card-body {
+    background-color: #148577;
+    color: #ffffff;
+    border-radius: 12px;
+}
+
+.cartao-relatorio h6,
+.cartao-relatorio h3 {
+    color: #ffffff;
+}
+
+.painel-relatorio {
+    height: 100%;
+    background-color: #ffffff;
+    border-radius: 12px;
+    padding: 18px;
+}
+
+.painel-relatorio > h4 {
+    color: #148577;
+    font-weight: bold;
+    border-bottom: 3px solid #148577;
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+}
+
+.indicador-relatorio {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.indicador-relatorio:last-child {
+    border-bottom: 0;
+}
+
+.indicador-relatorio span {
+    color: #555555;
+}
+
+.indicador-relatorio strong {
+    color: #148577;
+}
+
+.area-grafico {
+    position: relative;
+    height: 300px;
+}
+
+@media (max-width: 576px) {
+    .area-grafico {
+        height: 250px;
+    }
+
+    .indicador-relatorio {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+    }
+}
+
+.cartao-relatorio.alerta .card-body {
+    background-color: #b02a37;
+}
+
+.titulo-com-botao {
+    border-bottom: 3px solid #148577;
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+}
+
+.titulo-com-botao h4 {
+    color: #148577;
+    font-weight: bold;
+}
+
+.painel-relatorio a {
+    color: #148577;
+}

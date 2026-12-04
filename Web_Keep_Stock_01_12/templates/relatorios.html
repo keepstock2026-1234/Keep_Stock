@@ -1,0 +1,605 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='relatorios.css') }}">
+
+<div id="hero_produtos">
+    <div id="titulo_produtos">
+        <h5> Gestão </h5> <img src="../static/Icons/Verdes/seta_direita.svg" alt="Seta para direita" id="seta_direita">
+        <h2> Relatórios </h2>
+    </div>
+</div>
+
+<main class="container-fluid px-4 pb-5">
+    <ul class="nav nav-tabs abas-sistema" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if aba not in ['pedidos', 'ocorrencias'] %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#aba_geral" type="button" role="tab">Geral</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if aba == 'pedidos' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#aba_pedidos" type="button" role="tab">Pedidos</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if aba == 'ocorrencias' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#aba_ocorrencias" type="button" role="tab">
+                Sensores e Ocorrências
+                {% if total_problemas_abertos %}<span class="selo selo-problema">{{ total_problemas_abertos }}</span>{% endif %}
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- GERAL -->
+        <section class="tab-pane fade {% if aba not in ['pedidos', 'ocorrencias'] %}show active{% endif %}" id="aba_geral" role="tabpanel">
+            <section class="cartoes-relatorios mb-4">
+                <div class="row g-3">
+                    <div class="col-6 col-xl-3">
+                        <div class="card cartao-relatorio border-0 w-100">
+                            <div class="card-body p-4">
+                                <h6 class="mb-2">Total de Produtos</h6>
+                                <h3 class="fw-bold mb-0">{{ total_produtos }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="card cartao-relatorio border-0 w-100">
+                            <div class="card-body p-4">
+                                <h6 class="mb-2">Estoque Total</h6>
+                                <h3 class="fw-bold mb-0">{{ total_estoque }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="card cartao-relatorio border-0 w-100">
+                            <div class="card-body p-4">
+                                <h6 class="mb-2">Estoque Baixo</h6>
+                                <h3 class="fw-bold mb-0">{{ estoque_baixo }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="card cartao-relatorio border-0 w-100">
+                            <div class="card-body p-4">
+                                <h6 class="mb-2">Movimentações</h6>
+                                <h3 class="fw-bold mb-0">{{ total_movimentacoes }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="row g-4 mb-4">
+                <div class="col-lg-5">
+                    <div class="painel-relatorio">
+                        <h4>Resumo Financeiro</h4>
+                        <div class="indicador-relatorio">
+                            <span>Valor do estoque</span>
+                            <strong>{{ valor_estoque|moeda }}</strong>
+                        </div>
+                        <div class="indicador-relatorio">
+                            <span>Valor total dos pedidos</span>
+                            <strong>{{ valor_total_pedidos|moeda }}</strong>
+                        </div>
+                        <div class="indicador-relatorio">
+                            <span>Clientes cadastrados</span>
+                            <strong>{{ total_clientes }}</strong>
+                        </div>
+                        <div class="indicador-relatorio">
+                            <span>Fornecedores cadastrados</span>
+                            <strong>{{ total_fornecedores }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="painel-relatorio">
+                        <h4>Quantidade em Estoque por Categoria</h4>
+                        {% if estoque_por_categoria %}
+                        <div class="area-grafico">
+                            <canvas id="grafico_estoque_categoria" aria-label="Estoque por categoria"></canvas>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info mb-0">Nenhum produto cadastrado.</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <section class="painel-relatorio mb-4">
+                <h4>Entradas e Saídas por Mês</h4>
+                {% if movimentacoes_por_mes %}
+                <div class="area-grafico">
+                    <canvas id="grafico_movimentacoes_mes" aria-label="Quantidade mensal de entradas e saídas"></canvas>
+                </div>
+                {% else %}
+                <div class="alert alert-info mb-0">Ainda não há movimentações com data válida para exibir.</div>
+                {% endif %}
+            </section>
+
+            <section class="painel-relatorio">
+                <h4>Movimentações Recentes</h4>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tipo</th>
+                                <th>Produto</th>
+                                <th>Quantidade</th>
+                                <th>Data</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if movimentacoes %}
+                            {% for item in movimentacoes %}
+                            <tr>
+                                <td><span class="selo {{ item.tipo|classe_selo }}">{{ item.tipo }}</span></td>
+                                <td>{{ item.produto }}</td>
+                                <td>{{ item.quantidade }}</td>
+                                <td>{{ item.data|data_br }}</td>
+                            </tr>
+                            {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4">Nenhuma movimentação registrada.</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+
+        <!-- PEDIDOS -->
+        <section class="tab-pane fade {% if aba == 'pedidos' %}show active{% endif %}" id="aba_pedidos" role="tabpanel">
+            <section class="cartoes-relatorios mb-4">
+                <div class="row g-3">
+                    <div class="col-6 col-xl-3">
+                        <div class="card cartao-relatorio border-0 w-100">
+                            <div class="card-body p-4">
+                                <h6 class="mb-2">Total de Pedidos</h6>
+                                <h3 class="fw-bold mb-0">{{ total_pedidos }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="card cartao-relatorio border-0 w-100">
+                            <div class="card-body p-4">
+                                <h6 class="mb-2">Aguardando Movimentação</h6>
+                                <h3 class="fw-bold mb-0">{{ pedidos_por_status['Pendente'].quantidade + pedidos_por_status['Processando'].quantidade }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="card cartao-relatorio border-0 w-100">
+                            <div class="card-body p-4">
+                                <h6 class="mb-2">Concluídos</h6>
+                                <h3 class="fw-bold mb-0">{{ pedidos_por_status['Concluído'].quantidade }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="card cartao-relatorio border-0 w-100">
+                            <div class="card-body p-4">
+                                <h6 class="mb-2">Atrasados</h6>
+                                <h3 class="fw-bold mb-0">{{ pedidos_atrasados|length }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="row g-4 mb-4">
+                <div class="col-lg-6">
+                    <div class="painel-relatorio">
+                        <h4>Pedidos por Status</h4>
+                        <div class="area-grafico">
+                            <canvas id="grafico_pedidos_status" aria-label="Quantidade de pedidos por status"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="painel-relatorio">
+                        <h4>Valor por Status</h4>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Status</th>
+                                        <th>Pedidos</th>
+                                        <th>Valor total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for status, dados in pedidos_por_status.items() %}
+                                    <tr>
+                                        <td><span class="selo {{ status|classe_selo }}">{{ status }}</span></td>
+                                        <td>{{ dados.quantidade }}</td>
+                                        <td>{{ dados.valor|moeda }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="painel-relatorio">
+                <h4>Pedidos Atrasados</h4>
+                {% if pedidos_atrasados %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Pedido</th>
+                                <th>Cliente</th>
+                                <th>Status</th>
+                                <th>Data prevista</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pedido in pedidos_atrasados %}
+                            <tr>
+                                <td><a href="{{ url_for('pedidos', q=pedido.id_pedido) }}"><strong>#{{ pedido.id_pedido }}</strong></a></td>
+                                <td>{{ pedido.cliente }}</td>
+                                <td><span class="selo {{ pedido.status_pedido|classe_selo }}">{{ pedido.status_pedido }}</span></td>
+                                <td>{{ pedido.data_prevista|data_br(false) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info mb-0">Nenhum pedido atrasado.</div>
+                {% endif %}
+            </section>
+        </section>
+
+        <!-- SENSORES E OCORRÊNCIAS -->
+        <section class="tab-pane fade {% if aba == 'ocorrencias' %}show active{% endif %}" id="aba_ocorrencias" role="tabpanel">
+            <section class="cartoes-relatorios mb-4">
+                <div class="row g-3">
+                    <div class="col-6 col-xl-3">
+                        <div class="card cartao-relatorio border-0 w-100 {% if total_problemas_abertos %}alerta{% endif %}">
+                            <div class="card-body p-4">
+                                <h6 class="mb-2">Problemas Abertos</h6>
+                                <h3 class="fw-bold mb-0">{{ total_problemas_abertos }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="card cartao-relatorio border-0 w-100">
+                            <div class="card-body p-4">
+                                <h6 class="mb-2">Problemas Resolvidos</h6>
+                                <h3 class="fw-bold mb-0">{{ total_problemas_resolvidos }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="card cartao-relatorio border-0 w-100">
+                            <div class="card-body p-4">
+                                <h6 class="mb-2">Adequações</h6>
+                                <h3 class="fw-bold mb-0">{{ total_adequacoes }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="card cartao-relatorio border-0 w-100">
+                            <div class="card-body p-4">
+                                <h6 class="mb-2">Sensores</h6>
+                                <h3 class="fw-bold mb-0">{{ sensores|length }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="row g-4 mb-4">
+                <div class="col-lg-5">
+                    <div class="painel-relatorio">
+                        <h4>Ocorrências por Área</h4>
+                        {% if ocorrencias_por_area %}
+                        <div class="area-grafico">
+                            <canvas id="grafico_ocorrencias_area" aria-label="Problemas e adequações por área"></canvas>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info mb-0">Nenhuma ocorrência registrada.</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="painel-relatorio">
+                        <h4>Leituras dos Sensores (últimos 7 dias)</h4>
+                        {% if sensores %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Sensor</th>
+                                        <th>Área</th>
+                                        <th>Leituras</th>
+                                        <th>Temp. média</th>
+                                        <th>Mín. / Máx.</th>
+                                        <th>Umid. média</th>
+                                        <th>Fora da faixa</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for sensor in sensores %}
+                                    <tr>
+                                        <td><a href="{{ url_for('sensor_detalhe', id=sensor.id_sensor) }}">{{ sensor.nome }}</a></td>
+                                        <td>{{ sensor.area }}</td>
+                                        <td>{{ sensor.total_leituras }}</td>
+                                        <td>{{ '%.1f °C'|format(sensor.temperatura_media) if sensor.temperatura_media is not none else '-' }}</td>
+                                        <td>{% if sensor.temperatura_minima is not none %}{{ '%.1f'|format(sensor.temperatura_minima) }} / {{ '%.1f'|format(sensor.temperatura_maxima) }} °C{% else %}-{% endif %}</td>
+                                        <td>{{ '%.0f %%'|format(sensor.umidade_media) if sensor.umidade_media is not none else '-' }}</td>
+                                        <td>{% if sensor.fora_da_faixa %}<span class="selo selo-fora-da-faixa">{{ sensor.fora_da_faixa }}</span>{% else %}0{% endif %}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info mb-0">Nenhum sensor cadastrado.</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <section class="painel-relatorio">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 titulo-com-botao">
+                    <h4 class="mb-0">Adequações e Problemas</h4>
+                    <button type="button" class="btn btn-success btn-sm" data-bs-toggle="offcanvas" data-bs-target="#offcanvasOcorrenciaRelatorio">Registrar ocorrência</button>
+                </div>
+
+                <form method="GET" action="{{ url_for('relatorios') }}" class="row g-3 align-items-end mb-3">
+                    <input type="hidden" name="aba" value="ocorrencias">
+                    <div class="col-md-3">
+                        <label class="form-label" for="filtro_tipo_ocorrencia">Tipo</label>
+                        <select class="form-select" id="filtro_tipo_ocorrencia" name="tipo_ocorrencia">
+                            <option value="">Todos</option>
+                            <option value="Problema" {% if tipo_ocorrencia_filtro == 'Problema' %}selected{% endif %}>Problema</option>
+                            <option value="Adequação" {% if tipo_ocorrencia_filtro == 'Adequação' %}selected{% endif %}>Adequação</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="filtro_status_ocorrencia">Status</label>
+                        <select class="form-select" id="filtro_status_ocorrencia" name="status_ocorrencia">
+                            <option value="">Todos</option>
+                            <option value="Aberta" {% if status_ocorrencia_filtro == 'Aberta' %}selected{% endif %}>Aberta</option>
+                            <option value="Resolvida" {% if status_ocorrencia_filtro == 'Resolvida' %}selected{% endif %}>Resolvida</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="filtro_area_ocorrencia">Área</label>
+                        <select class="form-select" id="filtro_area_ocorrencia" name="area_ocorrencia">
+                            <option value="">Todas</option>
+                            {% for area in areas %}
+                            <option value="{{ area.id_area }}" {% if area_ocorrencia_filtro == area.id_area %}selected{% endif %}>{{ area.nome }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-success flex-fill">Aplicar</button>
+                        <a href="{{ url_for('relatorios', aba='ocorrencias') }}" class="btn btn-outline-secondary flex-fill">Limpar</a>
+                    </div>
+                </form>
+
+                {% if ocorrencias %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tipo</th>
+                                <th>Ocorrência</th>
+                                <th>Área</th>
+                                <th>Sensor</th>
+                                <th>Status</th>
+                                <th>Origem</th>
+                                <th>Registrado por</th>
+                                <th>Data</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ocorrencia in ocorrencias %}
+                            <tr>
+                                <td><span class="selo {{ ocorrencia.tipo|classe_selo }}">{{ ocorrencia.tipo }}</span></td>
+                                <td><strong>{{ ocorrencia.titulo }}</strong>{% if ocorrencia.descricao %}<br><small class="text-muted">{{ ocorrencia.descricao }}</small>{% endif %}</td>
+                                <td>{{ ocorrencia.area }}</td>
+                                <td>{{ ocorrencia.sensor }}</td>
+                                <td><span class="selo {{ ocorrencia.status|classe_selo }}">{{ ocorrencia.status }}</span></td>
+                                <td>{{ ocorrencia.origem }}</td>
+                                <td>{{ ocorrencia.usuario }}</td>
+                                <td>{{ ocorrencia.data_ocorrencia|data_br }}</td>
+                                <td class="text-nowrap">
+                                    <form method="POST" action="{{ url_for('alterar_status_ocorrencia', id=ocorrencia.id_ocorrencia) }}" class="d-inline">
+                                        <input type="hidden" name="voltar_para" value="{{ request.full_path }}">
+                                        <input type="hidden" name="status" value="{{ 'Resolvida' if ocorrencia.status == 'Aberta' else 'Aberta' }}">
+                                        <button type="submit" class="btn btn-sm {{ 'btn-success' if ocorrencia.status == 'Aberta' else 'btn-outline-secondary' }}">{{ 'Resolver' if ocorrencia.status == 'Aberta' else 'Reabrir' }}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info mb-0">Nenhuma ocorrência encontrada.</div>
+                {% endif %}
+            </section>
+        </section>
+    </div>
+</main>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasOcorrenciaRelatorio">
+    <div class="offcanvas-header bg-light text-dark">
+        <h5>Registrar Ocorrência</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form class="row g-3" method="POST" action="{{ url_for('salvar_ocorrencia') }}">
+            <input type="hidden" name="voltar_para" value="{{ url_for('relatorios', aba='ocorrencias') }}">
+            <div class="col-md-6">
+                <label class="form-label" for="relatorio_tipo">Tipo</label>
+                <select class="form-select" id="relatorio_tipo" name="tipo" required>
+                    <option value="Problema">Problema</option>
+                    <option value="Adequação">Adequação</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="relatorio_status">Status</label>
+                <select class="form-select" id="relatorio_status" name="status">
+                    <option value="Aberta">Aberta</option>
+                    <option value="Resolvida">Resolvida</option>
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="relatorio_area">Área</label>
+                <select class="form-select" id="relatorio_area" name="id_area">
+                    <option value="">Selecione</option>
+                    {% for area in areas %}
+                    <option value="{{ area.id_area }}">{{ area.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="relatorio_sensor">Sensor (opcional)</label>
+                <select class="form-select" id="relatorio_sensor" name="id_sensor">
+                    <option value="">Nenhum</option>
+                    {% for sensor in sensores %}
+                    <option value="{{ sensor.id_sensor }}">{{ sensor.nome }} ({{ sensor.area }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="relatorio_titulo">Título</label>
+                <input type="text" class="form-control" id="relatorio_titulo" name="titulo" maxlength="255" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="relatorio_descricao">Descrição</label>
+                <textarea class="form-control" id="relatorio_descricao" name="descricao" rows="4"></textarea>
+            </div>
+            <div class="col-12 d-grid gap-2 mt-4">
+                <button type="submit" class="btn btn-success">Registrar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+    const estoquePorCategoria = {{ estoque_por_categoria|tojson }};
+    const movimentacoesPorMes = {{ movimentacoes_por_mes|tojson }};
+    const pedidosPorStatus = {{ pedidos_por_status|tojson }};
+    const ocorrenciasPorArea = {{ ocorrencias_por_area|tojson }};
+
+    const graficoEstoque = document.getElementById('grafico_estoque_categoria');
+    if (graficoEstoque) {
+        new Chart(graficoEstoque, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(estoquePorCategoria),
+                datasets: [{
+                    label: 'Unidades em estoque',
+                    data: Object.values(estoquePorCategoria),
+                    backgroundColor: '#148577',
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true } }
+            }
+        });
+    }
+
+    const graficoMovimentacoes = document.getElementById('grafico_movimentacoes_mes');
+    if (graficoMovimentacoes) {
+        new Chart(graficoMovimentacoes, {
+            type: 'line',
+            data: {
+                labels: movimentacoesPorMes.map(function (item) { return item.mes; }),
+                datasets: [
+                    {
+                        label: 'Entradas',
+                        data: movimentacoesPorMes.map(function (item) { return item.entradas; }),
+                        borderColor: '#148577',
+                        backgroundColor: 'rgba(20, 133, 119, 0.12)',
+                        fill: true,
+                        tension: 0.25
+                    },
+                    {
+                        label: 'Saídas',
+                        data: movimentacoesPorMes.map(function (item) { return item.saidas; }),
+                        borderColor: '#dc3545',
+                        backgroundColor: 'rgba(220, 53, 69, 0.08)',
+                        fill: true,
+                        tension: 0.25
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+
+    const coresStatus = { 'Pendente': '#dc3545', 'Processando': '#e0a100', 'Concluído': '#148577', 'Cancelado': '#9e9e9e' };
+    const graficoPedidos = document.getElementById('grafico_pedidos_status');
+    if (graficoPedidos) {
+        const status = Object.keys(pedidosPorStatus);
+        new Chart(graficoPedidos, {
+            type: 'bar',
+            data: {
+                labels: status,
+                datasets: [{
+                    label: 'Pedidos',
+                    data: status.map(function (nome) { return pedidosPorStatus[nome].quantidade; }),
+                    backgroundColor: status.map(function (nome) { return coresStatus[nome] || '#18c7b3'; }),
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    }
+
+    const graficoOcorrencias = document.getElementById('grafico_ocorrencias_area');
+    if (graficoOcorrencias) {
+        const nomesAreas = Object.keys(ocorrenciasPorArea);
+        new Chart(graficoOcorrencias, {
+            type: 'bar',
+            data: {
+                labels: nomesAreas,
+                datasets: [
+                    {
+                        label: 'Problemas',
+                        data: nomesAreas.map(function (nome) { return ocorrenciasPorArea[nome].problemas; }),
+                        backgroundColor: '#dc3545',
+                        borderRadius: 5
+                    },
+                    {
+                        label: 'Adequações',
+                        data: nomesAreas.map(function (nome) { return ocorrenciasPorArea[nome].adequacoes; }),
+                        backgroundColor: '#148577',
+                        borderRadius: 5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    }
+</script>
+{% endblock %}

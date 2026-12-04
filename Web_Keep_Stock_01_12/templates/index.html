@@ -1,0 +1,353 @@
+{% extends 'base.html' %}
+
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+
+<main class="container-fluid px-4 pb-5">
+    <section class="saudacao-dashboard">
+        <div>
+            <h2>Olá, {{ usuario.nome if usuario else 'usuário' }}</h2>
+            <p>Resumo do estoque em {{ hoje.strftime('%d/%m/%Y') }}</p>
+        </div>
+        <div class="atalhos-dashboard">
+            <a href="{{ url_for('movimentacoes') }}">Registrar movimentação</a>
+            <a href="{{ url_for('pedidos') }}">Novo pedido</a>
+        </div>
+    </section>
+
+    <section class="resumo-cards mb-4">
+        <div class="row g-3">
+            <div class="col-6 col-lg-4 col-xxl-2">
+                <a class="cartao-indicador" href="{{ url_for('produtos') }}">
+                    <h6>Total de Produtos</h6>
+                    <h3>{{ total_produtos }}</h3>
+                    <small>Cadastrados no sistema</small>
+                </a>
+            </div>
+
+            <div class="col-6 col-lg-4 col-xxl-2">
+                <a class="cartao-indicador {% if total_estoque_baixo %}alerta{% endif %}" href="{{ url_for('produtos', estoque_baixo=1) }}">
+                    <h6>Estoque Baixo</h6>
+                    <h3>{{ total_estoque_baixo }}</h3>
+                    <small>No mínimo ou abaixo dele</small>
+                </a>
+            </div>
+
+            <div class="col-6 col-lg-4 col-xxl-2">
+                <a class="cartao-indicador" href="{{ url_for('pedidos') }}">
+                    <h6>Pedidos Pendentes</h6>
+                    <h3>{{ total_pedidos_pendentes }}</h3>
+                    <small>Aguardando movimentação</small>
+                </a>
+            </div>
+
+            <div class="col-6 col-lg-4 col-xxl-2">
+                <a class="cartao-indicador" href="{{ url_for('movimentacoes') }}">
+                    <h6>Movimentações</h6>
+                    <h3>{{ total_movimentacoes }}</h3>
+                    <small>Entradas e saídas</small>
+                </a>
+            </div>
+
+            <div class="col-6 col-lg-4 col-xxl-2">
+                <a class="cartao-indicador" href="{{ url_for('relatorios') }}">
+                    <h6>Valor em Estoque</h6>
+                    <h3>{{ valor_estoque|moeda }}</h3>
+                    <small>Pelo valor de venda</small>
+                </a>
+            </div>
+
+            <div class="col-6 col-lg-4 col-xxl-2">
+                <a class="cartao-indicador {% if total_ocorrencias_abertas %}alerta{% endif %}" href="{{ url_for('relatorios', aba='ocorrencias') }}">
+                    <h6>Problemas Abertos</h6>
+                    <h3>{{ total_ocorrencias_abertas }}</h3>
+                    <small>Áreas e sensores</small>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-4 mb-4">
+        <div class="col-12 col-xl-8">
+            <div class="painel-dashboard">
+                <div class="titulo-painel">
+                    <h4>Movimentações dos Últimos 7 Dias</h4>
+                    <a href="{{ url_for('movimentacoes') }}">Ver todas</a>
+                </div>
+                <div class="grafico-dashboard">
+                    <canvas id="grafico_semana" aria-label="Quantidade de entradas e saídas por dia"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-4">
+            <div class="painel-dashboard">
+                <div class="titulo-painel">
+                    <h4>Pedidos por Status</h4>
+                    <a href="{{ url_for('pedidos') }}">Abrir pedidos</a>
+                </div>
+                {% if pedidos_por_status %}
+                <div class="grafico-dashboard">
+                    <canvas id="grafico_pedidos" aria-label="Quantidade de pedidos por status"></canvas>
+                </div>
+                {% else %}
+                <div class="alert alert-info mb-0">Nenhum pedido cadastrado.</div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-4 mb-4">
+        <div class="col-12 col-xl-8">
+            <div class="painel-dashboard">
+                <div class="titulo-painel">
+                    <h4>Sensores de Temperatura e Umidade</h4>
+                    <a href="{{ url_for('sensores') }}">Ver sensores</a>
+                </div>
+                {% if sensores %}
+                <div class="row g-3">
+                    {% for sensor in sensores %}
+                    <div class="col-12 col-md-6 col-xxl-4">
+                        <a class="sensor-mini {% if sensor.situacao.status == 'Fora da faixa' %}fora-da-faixa{% endif %}" href="{{ url_for('sensor_detalhe', id=sensor.id_sensor) }}">
+                            <strong>{{ sensor.nome }}</strong>
+                            <small>{{ sensor.area }}</small>
+                            {% if sensor.ultima_leitura %}
+                            <div class="valores-sensor">
+                                <span>{{ '%.1f'|format(sensor.ultima_leitura.temperatura) if sensor.ultima_leitura.temperatura is not none else '--' }} °C</span>
+                                <span>{{ '%.0f'|format(sensor.ultima_leitura.umidade) if sensor.ultima_leitura.umidade is not none else '--' }} %</span>
+                            </div>
+                            <span class="selo {{ sensor.situacao.status|classe_selo }}">{{ sensor.situacao.status }}</span>
+                            <small class="d-block mt-2">{{ sensor.ultima_leitura.timestamp|data_br }}</small>
+                            {% else %}
+                            <div class="valores-sensor"><span>-- °C</span><span>-- %</span></div>
+                            <span class="selo selo-sem-leitura">Sem leitura</span>
+                            {% endif %}
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-info mb-0">Nenhum sensor cadastrado.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-4">
+            <div class="painel-dashboard">
+                <div class="titulo-painel">
+                    <h4>Notificações Recentes</h4>
+                    <a href="#" onclick="abrirPainelNotificacoes(event)">Ver todas</a>
+                </div>
+                {% if notificacoes %}
+                <ul class="lista-simples">
+                    {% for notificacao in notificacoes %}
+                    <li class="{% if not notificacao.lida %}notificacao-nao-lida{% endif %}">
+                        <a href="{{ url_for('abrir_notificacao', id=notificacao.id_notificacao) }}">
+                            <strong>{{ notificacao.titulo }}</strong><br>
+                            <span>{{ notificacao.mensagem }}</span>
+                        </a>
+                        <span>{{ notificacao.data_envio|data_br }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="alert alert-info mb-0">Nenhuma notificação.</div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-4 mb-4">
+        <div class="col-12 col-lg-6">
+            <div class="painel-dashboard">
+                <div class="titulo-painel">
+                    <h4>Pedidos Aguardando Movimentação</h4>
+                    <a href="{{ url_for('movimentacoes', tipo='pedido') }}">Ver na movimentação</a>
+                </div>
+                {% if pedidos_pendentes %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Pedido</th>
+                                <th>Cliente</th>
+                                <th>Status</th>
+                                <th>Previsto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pedido in pedidos_pendentes %}
+                            <tr>
+                                <td><strong>#{{ pedido.id_pedido }}</strong></td>
+                                <td>{{ pedido.cliente }}</td>
+                                <td><span class="selo {{ pedido.status_pedido|classe_selo }}">{{ pedido.status_pedido }}</span></td>
+                                <td>{{ pedido.data_prevista|data_br(false) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info mb-0">Nenhum pedido pendente.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="painel-dashboard">
+                <div class="titulo-painel">
+                    <h4>Produtos com Estoque Baixo</h4>
+                    <a href="{{ url_for('produtos', estoque_baixo=1) }}">Ver produtos</a>
+                </div>
+                {% if estoque_baixo %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Produto</th>
+                                <th>Atual</th>
+                                <th>Mínima</th>
+                                <th>Fornecedor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for produto in estoque_baixo %}
+                            <tr>
+                                <td><strong>{{ produto.nome }}</strong></td>
+                                <td style="color: #dc3545; font-weight: bold;">{{ produto.quantidade_atual }}</td>
+                                <td>{{ produto.quantidade_minima }}</td>
+                                <td>{{ produto.fornecedor or 'N/A' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info mb-0">Nenhum produto com estoque baixo.</div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="movimentacoes-recentes">
+        <div class="row g-4">
+            <div class="col-12 col-lg-6" id="entrada">
+                <h4>Entradas Recentes</h4>
+                <div class="lista-container">
+                    {% if entradas %}
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Produto</th>
+                                <th>Quantidade</th>
+                                <th>Data</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entrada in entradas %}
+                            <tr>
+                                <td><strong>{{ produtos_map.get(entrada.id_produto, 'Produto #' ~ entrada.id_produto) }}</strong></td>
+                                <td style="color: #28a745; font-weight: bold;">+{{ entrada.quantidade }}</td>
+                                <td>{{ entrada.data_entrada|data_br }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <div class="alert alert-info">Nenhuma entrada cadastrada.</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-6" id="saida">
+                <h4>Saídas Recentes</h4>
+                <div class="lista-container">
+                    {% if saidas %}
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Produto</th>
+                                <th>Quantidade</th>
+                                <th>Cliente</th>
+                                <th>Data</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for saida in saidas %}
+                            <tr>
+                                <td><strong>{{ produtos_map.get(saida.id_produto, 'Produto #' ~ saida.id_produto) }}</strong></td>
+                                <td style="color: #dc3545; font-weight: bold;">-{{ saida.quantidade }}</td>
+                                <td>{{ clientes_map.get(saida.id_cliente, 'N/A') }}</td>
+                                <td>{{ saida.data_saida|data_br }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <div class="alert alert-info">Nenhuma saída cadastrada.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+    const movimentacoesSemana = {{ movimentacoes_semana|tojson }};
+    const pedidosPorStatus = {{ pedidos_por_status|tojson }};
+
+    const coresStatus = {
+        'Pendente': '#dc3545',
+        'Processando': '#e0a100',
+        'Concluído': '#148577',
+        'Cancelado': '#9e9e9e'
+    };
+
+    new Chart(document.getElementById('grafico_semana'), {
+        type: 'bar',
+        data: {
+            labels: movimentacoesSemana.map(function (item) { return item.dia; }),
+            datasets: [
+                {
+                    label: 'Entradas',
+                    data: movimentacoesSemana.map(function (item) { return item.entradas; }),
+                    backgroundColor: '#148577',
+                    borderRadius: 5
+                },
+                {
+                    label: 'Saídas',
+                    data: movimentacoesSemana.map(function (item) { return item.saidas; }),
+                    backgroundColor: '#dc3545',
+                    borderRadius: 5
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+
+    const graficoPedidos = document.getElementById('grafico_pedidos');
+    if (graficoPedidos) {
+        const status = Object.keys(pedidosPorStatus);
+        new Chart(graficoPedidos, {
+            type: 'doughnut',
+            data: {
+                labels: status,
+                datasets: [{
+                    data: Object.values(pedidosPorStatus),
+                    backgroundColor: status.map(function (nome) { return coresStatus[nome] || '#18c7b3'; })
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+</script>
+{% endblock %}
